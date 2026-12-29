@@ -31,7 +31,8 @@ export default function DashboardHeader({
 
   const userQuery = trpc.auth.me.useQuery();
 
-  const { creditMzn } = useStorePlan(storeId);
+  const { creditMzn, isLoading: creditsLoading } =
+    useStorePlan(storeId);
 
   const user = userQuery.data;
 
@@ -121,6 +122,7 @@ export default function DashboardHeader({
 
         <PlanBadge
           creditMzn={creditMzn}
+          loading={creditsLoading}
           className="hidden sm:inline-flex"
         />
 

@@ -19,7 +19,8 @@ export default function PlanSidebarCard({
 }: {
   storeId: string | null | undefined;
 }) {
-  const { creditMzn } = useStorePlan(storeId);
+  const { creditMzn, isLoading } =
+    useStorePlan(storeId);
 
   return (
     <div className="rounded-2xl bg-[#111713] p-4 text-white">
@@ -28,7 +29,7 @@ export default function PlanSidebarCard({
       </p>
 
       <p className="mt-1 text-sm font-semibold">
-        {formatCreditAmount(creditMzn)}
+        {isLoading ? "…" : formatCreditAmount(creditMzn)}
       </p>
 
       <Link

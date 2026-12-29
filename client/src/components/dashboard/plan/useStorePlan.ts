@@ -34,6 +34,11 @@ export function useStorePlan(
 
   return {
     usageQuery,
+    /*
+     * Enquanto a consulta carrega, os componentes mostram
+     * "…" em vez de 0 — evita o piscar de um saldo errado.
+     */
+    isLoading: usageQuery.isLoading,
     creditMzn,
     productsUsed,
   };
