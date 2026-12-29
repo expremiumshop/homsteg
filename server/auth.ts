@@ -6,7 +6,7 @@ import { emailOTP } from "better-auth/plugins/email-otp";
 
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { Pool } from "pg";
 
 import * as authSchema from "../drizzle/auth-schema.js";
@@ -208,8 +208,7 @@ const authDb = drizzle(pool);
 
 /**
  * Lê diretamente o utilizador Better Auth (tabela `user`).
- * É a fonte da verdade para `emailVerified`, usada como gate
- * do fluxo HOMSTEG (só continua quem validar o OTP).
+ * É a fonte da verdade para `emailVerified`.
  */
 export async function getBetterAuthUserById(
   userId: string,
@@ -221,6 +220,28 @@ export async function getBetterAuthUserById(
     .limit(1);
 
   return result[0] ?? null;
+}
+
+/**
+ * Marca o email como confirmado.
+ *
+ * O HOMSTEG já não usa código de verificação no registo nem no
+ * login. O email fica confirmado logo no cadastro e, no login,
+ * qualquer conta antiga que ficou por confirmar é confirmada
+ * nesse momento — ninguém fica preso no ecrã do código.
+ */
+export async function markEmailVerified(
+  userId: string,
+) {
+  await authDb
+    .update(authSchema.user)
+    .set({ emailVerified: true })
+    .where(
+      and(
+        eq(authSchema.user.id, userId),
+        eq(authSchema.user.emailVerified, false),
+      ),
+    );
 }
 
 export const auth = betterAuth({
@@ -296,13 +317,9 @@ export const auth = betterAuth({
   },
 
   /*
-   * Fluxo HOMSTEG: depois de criar a conta é enviado um OTP
-   * por email (via Resend). Só continua quem o validar.
-   *
-   * - OTP de 6 dígitos, válido durante 5 minutos.
-   * - Máximo de 3 tentativas de verificação.
-   * - A verificação é single-use: um código já utilizado,
-   *   expirado ou esgotado em tentativas é rejeitado.
+   * O plugin emailOTP fica ativo apenas para a recuperação
+   * de palavra-passe (código por email). O registo e o login
+   * já NÃO pedem código.
    */
   plugins: [
     emailOTP({
@@ -328,6 +345,17 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
+        /*
+         * Registo sem código de verificação: a conta nasce
+         * já com o email confirmado.
+         */
+        before: async (user) => ({
+          data: {
+            ...user,
+            emailVerified: true,
+          },
+        }),
+
         after: async (user) => {
           await syncBetterAuthUser({
             userId: String(user.id),
@@ -344,6 +372,18 @@ export const auth = betterAuth({
             email: user.email,
             name: user.name,
           });
+        },
+      },
+    },
+
+    /*
+     * Login sem código: ao criar a sessão, uma conta antiga
+     * ainda por confirmar passa a ter o email confirmado.
+     */
+    session: {
+      create: {
+        after: async (session) => {
+          await markEmailVerified(String(session.userId));
         },
       },
     },
