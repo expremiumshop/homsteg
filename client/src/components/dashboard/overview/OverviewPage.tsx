@@ -28,6 +28,7 @@
     );
 
     const summary = summaryQuery.data;
+    const statsLoading = summaryQuery.isLoading;
     const recentProducts = summary?.products.recent ?? [];
     const publicStoreUrl = storeSlug
       ? getPublicStoreUrl(storeSlug)
@@ -116,22 +117,34 @@
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
             title="Receita total"
-            value="—"
-            description="Dados de vendas indisponíveis"
+            value={statsLoading ? "…" : "—"}
+            description={
+              statsLoading
+                ? "A carregar dados"
+                : "Dados de vendas indisponíveis"
+            }
             icon={BarChart3}
           />
   
           <StatCard
             title="Encomendas"
-            value="—"
-            description="Dados de encomendas indisponíveis"
+            value={statsLoading ? "…" : "—"}
+            description={
+              statsLoading
+                ? "A carregar dados"
+                : "Dados de encomendas indisponíveis"
+            }
             icon={ShoppingCart}
           />
   
           <StatCard
             title="Clientes"
-            value="—"
-            description="Dados de clientes indisponíveis"
+            value={statsLoading ? "…" : "—"}
+            description={
+              statsLoading
+                ? "A carregar dados"
+                : "Dados de clientes indisponíveis"
+            }
             icon={Users}
           />
   
@@ -187,11 +200,15 @@
                 </div>
   
                 <p className="mt-3 text-sm font-semibold text-slate-700">
-                  Dados de vendas indisponíveis
+                  {statsLoading
+                    ? "A carregar vendas…"
+                    : "Dados de vendas indisponíveis"}
                 </p>
   
                 <p className="mt-1 max-w-xs text-xs leading-5 text-slate-400">
-                  O resumo atual não fornece métricas de vendas.
+                  {statsLoading
+                    ? "Aguarde um momento."
+                    : "O resumo atual não fornece métricas de vendas."}
                 </p>
               </div>
             </div>
