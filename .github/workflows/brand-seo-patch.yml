@@ -1,0 +1,42 @@
+name: brand-seo-patch
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch Home.tsx brand text
+        run: |
+          node <<'EOF'
+          const fs = require('fs');
+          const p = 'client/src/pages/Home.tsx';
+          let s = fs.readFileSync(p, 'utf8');
+          const rep = (a, b) => {
+            if (!s.includes(a)) throw new Error('missing: ' + a);
+            s = s.replace(a, b);
+          };
+          rep('O HOMSTEG foi pensado', 'A HOMSTEG foi pensada');
+          rep('Gere produtos, encomendas, clientes e vendas', 'A HOMSTEG dá-te produtos, encomendas, clientes e vendas');
+          rep('O HOMSTEG junta as ferramentas', 'A HOMSTEG junta as ferramentas');
+          rep('O HOMSTEG coloca essa experiência', 'A HOMSTEG coloca essa experiência');
+          rep('Cria a tua loja 100% grátis, escolhe o teu estilo e começa a', 'Cria a tua loja 100% grátis com a HOMSTEG, escolhe o teu estilo e começa a');
+          const before = '<h1 className="home-title">\n                Cria a tua loja online\n';
+          const after = '<h1 className="home-title">\n                HOMSTEG\n                <span className="block">Cria a tua loja online</span>\n';
+          rep(before, after);
+          fs.writeFileSync(p, s);
+          console.log('patched');
+          EOF
+      - name: Commit and remove this workflow
+        run: |
+          git config user.name "homsteg-bot"
+          git config user.email "noreply@homsteg.com"
+          git add client/src/pages/Home.tsx
+          git rm -q .github/workflows/brand-seo-patch.yml
+          git commit -m "seo: marca HOMSTEG no titulo principal e nos textos da pagina inicial"
+          git push
