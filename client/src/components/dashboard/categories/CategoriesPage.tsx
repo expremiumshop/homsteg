@@ -24,6 +24,16 @@ import {
     const [creating, setCreating] = useState(false);
     const [editing, setEditing] = useState<Category | null>(null);
 
+    /*
+     * Abre o formulário de criação com o campo de pesquisa
+     * limpo — evita confundir a pesquisa com o nome da nova
+     * categoria.
+     */
+    function openCreate() {
+      setSearch("");
+      setCreating(true);
+    }
+
     const productsQuery = trpc.products.list.useQuery(
       { storeId: storeId ?? "" },
       {
@@ -170,7 +180,7 @@ import {
 
           <button
             type="button"
-            onClick={() => setCreating(true)}
+            onClick={openCreate}
             disabled={!storeId}
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
           >
@@ -257,7 +267,7 @@ import {
           {filteredCategories.length === 0 && (
             <EmptyCategoriesState
               search={search}
-              onCreate={() => setCreating(true)}
+              onCreate={openCreate}
             />
           )}
         </div>
@@ -296,7 +306,7 @@ import {
           {filteredCategories.length === 0 && (
             <EmptyCategoriesState
               search={search}
-              onCreate={() => setCreating(true)}
+              onCreate={openCreate}
             />
           )}
         </div>
@@ -362,7 +372,13 @@ import {
 
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-[2px]">
-        <div className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            handleSubmit();
+          }}
+          className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
+        >
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <h2 className="text-base font-bold text-slate-950">
               {title}
@@ -383,23 +399,24 @@ import {
               Nome da categoria
 
               <input
+                id="category-name"
+                name="category-name"
                 type="text"
                 value={name}
                 onChange={(event) => {
                   setName(event.target.value);
                   setError("");
                 }}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    handleSubmit();
-                  }
-                }}
                 maxLength={80}
                 autoFocus
-                placeholder="Ex: Moda masculina"
+                autoComplete="off"
+                placeholder="Ex: Serviços de marketing"
                 className="mt-2 h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-100"
               />
+
+              <span className="mt-1.5 block text-xs font-normal text-slate-400">
+                Este nome aparece na loja e no filtro de categorias.
+              </span>
             </label>
 
             {error && (
@@ -419,15 +436,14 @@ import {
             </button>
 
             <button
-              type="button"
-              onClick={handleSubmit}
+              type="submit"
               disabled={pending}
               className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {pending ? "A guardar..." : submitLabel}
             </button>
           </div>
-        </div>
+        </form>
       </div>
     );
   }
