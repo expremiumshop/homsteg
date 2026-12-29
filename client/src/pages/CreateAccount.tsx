@@ -1,7 +1,6 @@
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 
 import {
-  ArrowLeft,
   ArrowRight,
   Eye,
   EyeOff,
@@ -19,73 +18,85 @@ import HomstegLogo from "@/components/HomstegLogo";
 
 import { authClient } from "@/lib/auth-client";
 
-import { trpc } from "@/lib/trpc";
+/*
+ * Mensagem clara para os erros de registo mais comuns.
+ * O servidor (Better Auth) devolve códigos; traduzimos
+ * para português simples.
+ */
+function getSignUpErrorMessage(error: {
+  code?: string;
+  message?: string;
+}): string {
+  const code = (error.code ?? "").toUpperCase();
 
-import {
-  clearStoreCreationIntent,
-  hasStoreCreationIntent,
-} from "@/lib/store-creation-intent";
+  const message = (error.message ?? "").toLowerCase();
 
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from "@/components/ui/input-otp";
+  if (
+    code.includes("USER_ALREADY_EXISTS") ||
+    message.includes("already exists") ||
+    message.includes("user already")
+  ) {
+    return "Este email já está registado. Entra na tua conta.";
+  }
 
-type CreateAccountStep = "credentials" | "otp";
+  if (
+    code.includes("PASSWORD_TOO_SHORT") ||
+    message.includes("too short") ||
+    message.includes("at least 8")
+  ) {
+    return "A palavra-passe deve ter pelo menos 8 caracteres.";
+  }
 
-const OTP_COOLDOWN_SECONDS = 60;
+  if (
+    code.includes("INVALID_EMAIL") ||
+    message.includes("invalid email")
+  ) {
+    return "Introduz um email válido.";
+  }
 
-function isOtpError(
-  error:
-    | { code?: string; message?: string }
-    | null
-    | undefined,
-  token:
-    | "OTP_EXPIRED"
-    | "INVALID_OTP"
-    | "TOO_MANY_ATTEMPTS",
-) {
-  if (!error) {
-    return false;
+  if (code.includes("PASSWORD_TOO_LONG")) {
+    return "A palavra-passe é demasiado longa.";
   }
 
   return (
-    error.code === token ||
-    error.message === token ||
-    (error.message?.includes(token) ?? false)
+    error.message || "Não foi possível criar a conta."
   );
 }
 
-function getOtpErrorMessage(
-  error:
-    | { code?: string; message?: string }
-    | null
-    | undefined,
-) {
-  if (isOtpError(error, "OTP_EXPIRED")) {
-    return "O código expirou. Solicita um novo código.";
+function getUnexpectedErrorMessage(
+  error: unknown,
+): string {
+  if (
+    error &&
+    typeof error === "object" &&
+    "error" in error
+  ) {
+    const responseError = (
+      error as {
+        error?: { message?: string };
+      }
+    ).error;
+
+    if (responseError?.message) {
+      return responseError.message;
+    }
   }
 
-  if (isOtpError(error, "TOO_MANY_ATTEMPTS")) {
-    return "Demasiadas tentativas. Solicita um novo código.";
+  if (
+    error &&
+    typeof error === "object" &&
+    "message" in error &&
+    typeof (error as { message?: unknown }).message ===
+      "string"
+  ) {
+    return (error as { message: string }).message;
   }
 
-  if (isOtpError(error, "INVALID_OTP")) {
-    return "Código inválido. Verifica o código e tenta novamente.";
-  }
-
-  return (
-    error?.message ||
-    "Não foi possível validar o código. Tenta novamente."
-  );
+  return "Ocorreu um erro. Tenta novamente.";
 }
 
 export default function CreateAccount() {
   const [, setLocation] = useLocation();
-
-  const [step, setStep] =
-    useState<CreateAccountStep>("credentials");
 
   const [email, setEmail] = useState("");
 
@@ -105,233 +116,7 @@ export default function CreateAccount() {
 
   const [isLoading, setIsLoading] = useState(false);
 
-  const [otpEmail, setOtpEmail] = useState("");
-
-  const [otp, setOtp] = useState("");
-
-  const [otpError, setOtpError] =
-    useState<string | null>(null);
-
-  const [isSendingOtp, setIsSendingOtp] =
-    useState(false);
-
-  const [isVerifyingOtp, setIsVerifyingOtp] =
-    useState(false);
-
-  const [resendIn, setResendIn] = useState(0);
-
-  /*
-   * Verdadeiro quando o email submetido já tinha conta
-   * (ex.: tentativa anterior sem concluir a verificação).
-   *
-   * O fluxo passa a enviar o código na mesma, em vez de
-   * bloquear com "email já registado".
-   */
-  const [accountExisted, setAccountExisted] =
-    useState(false);
-
   const isSubmittingRef = useRef(false);
-
-  const restorePasswordMutation =
-    trpc.auth.restorePassword.useMutation();
-
-  useEffect(() => {
-    if (resendIn <= 0) {
-      return;
-    }
-
-    const timer = window.setTimeout(() => {
-      setResendIn(
-        (current) => current - 1,
-      );
-    }, 1000);
-
-    return () => window.clearTimeout(timer);
-  }, [resendIn]);
-
-  function getErrorMessage(error: unknown): string {
-    if (
-      error &&
-      typeof error === "object" &&
-      "error" in error
-    ) {
-      const responseError = (
-        error as {
-          error?: {
-            message?: string;
-            status?: number;
-            statusText?: string;
-          };
-        }
-      ).error;
-
-      if (responseError?.message) {
-        return responseError.message;
-      }
-    }
-
-    if (
-      error &&
-      typeof error === "object" &&
-      "message" in error &&
-      typeof (error as { message?: unknown }).message ===
-        "string"
-    ) {
-      return (
-        error as { message: string }
-      ).message;
-    }
-
-    return "Ocorreu um erro. Tenta novamente.";
-  }
-
-  async function sendOtp(targetEmail: string) {
-    setIsSendingOtp(true);
-
-    try {
-      const result =
-        await authClient.emailOtp.sendVerificationOtp({
-          email: targetEmail,
-          type: "email-verification",
-        });
-
-      if (result.error) {
-        console.error(
-          "[CreateAccount] Erro ao enviar OTP:",
-          result.error,
-        );
-
-        if (result.error.status === 429) {
-          toast.error(
-            "Aguarda um momento antes de pedir outro código.",
-          );
-        } else {
-          toast.error(
-            result.error.message ||
-              "Não foi possível enviar o código. Tenta novamente.",
-          );
-        }
-
-        return false;
-      }
-
-      setOtpEmail(targetEmail);
-      setOtp("");
-      setOtpError(null);
-      setResendIn(OTP_COOLDOWN_SECONDS);
-      setStep("otp");
-
-      toast.success(
-        "Enviamos um código para o teu email.",
-      );
-
-      return true;
-    } catch (error: unknown) {
-      console.error(
-        "[CreateAccount] Erro inesperado ao enviar OTP:",
-        error,
-      );
-
-      toast.error(getErrorMessage(error));
-
-      return false;
-    } finally {
-      setIsSendingOtp(false);
-    }
-  }
-
-  async function handleVerifyOtp() {
-    if (isVerifyingOtp || isSendingOtp) {
-      return;
-    }
-
-    if (otp.length !== 6) {
-      setOtpError(
-        "Introduz o código de 6 dígitos.",
-      );
-      return;
-    }
-
-    setIsVerifyingOtp(true);
-    setOtpError(null);
-
-    try {
-      const result =
-        await authClient.emailOtp.verifyEmail({
-          email: otpEmail,
-          otp,
-        });
-
-      if (result.error) {
-        console.error(
-          "[CreateAccount] Erro ao verificar OTP:",
-          result.error,
-        );
-
-        setOtpError(
-          getOtpErrorMessage(result.error),
-        );
-
-        setOtp("");
-
-        return;
-      }
-
-      sessionStorage.removeItem(
-        "homsteg_business_types",
-      );
-
-      sessionStorage.removeItem(
-        "homsteg_store_data",
-      );
-
-      toast.success(
-        "Email verificado com sucesso!",
-      );
-
-      /*
-       * A verificação por OTP (Better Auth 1.7,
-       * revokeUnprovenAccountAccess) apaga a credencial de
-       * palavra-passe de contas que ainda não estavam
-       * verificadas. Repor a palavra-passe escolhida no
-       * formulário para o login email+password continuar
-       * a funcionar.
-       */
-      try {
-        const restore =
-          await restorePasswordMutation.mutateAsync({
-            newPassword: password,
-          });
-
-        if (restore.alreadyHadPassword) {
-          toast.info(
-            "Este email já tinha palavra-passe. Usa a tua palavra-passe habitual para entrar.",
-          );
-        }
-      } catch {
-        toast.error(
-          "A conta foi verificada, mas não foi possível repor a palavra-passe. Usa “Recuperar conta” para definir uma nova.",
-        );
-      }
-
-      window.location.assign(
-        "/criar-loja/negocio",
-      );
-    } catch (error: unknown) {
-      console.error(
-        "[CreateAccount] Erro inesperado ao verificar OTP:",
-        error,
-      );
-
-      setOtpError(
-        getErrorMessage(error),
-      );
-
-      setOtp("");
-    } finally {
-      setIsVerifyingOtp(false);
-    }
-  }
 
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>,
@@ -389,6 +174,11 @@ export default function CreateAccount() {
         cleanEmail.split("@")[0] ||
         "Utilizador";
 
+      /*
+       * Cria a conta e inicia a sessão no mesmo passo.
+       * Não existe código de verificação por email:
+       * o email fica confirmado pelo servidor.
+       */
       const result =
         await authClient.signUp.email({
           email: cleanEmail,
@@ -402,116 +192,28 @@ export default function CreateAccount() {
           result.error,
         );
 
-        const errorCode =
-          result.error.code ?? "";
-
-        const errorMessage =
-          result.error.message ?? "";
-
-        const isUserAlreadyExists =
-          errorCode.includes(
-            "USER_ALREADY_EXISTS",
-          ) ||
-          errorMessage
-            .toLowerCase()
-            .includes("already exists");
-
-        if (isUserAlreadyExists) {
-          /*
-           * O email já tem conta (ex.: tentativa
-           * anterior sem concluir a verificação).
-           *
-           * Em vez de bloquear, envia o código de
-           * verificação — quem controla a caixa de
-           * email consegue confirmar e continuar.
-           */
-          setAccountExisted(true);
-
-          /*
-           * Percurso "Criar loja": quem já tem conta entra com a
-           * palavra-passe indicada e segue direto para a loja,
-           * sem código de verificação.
-           */
-          if (hasStoreCreationIntent()) {
-            const signInResult =
-              await authClient.signIn.email({
-                email: cleanEmail,
-                password,
-                rememberMe: true,
-              });
-
-            clearStoreCreationIntent();
-
-            if (!signInResult.error) {
-              toast.success(
-                "Sessão iniciada. Vamos criar a tua loja.",
-              );
-
-              window.location.assign(
-                "/criar-loja/negocio",
-              );
-
-              return;
-            }
-
-            toast.error(
-              "Este email já tem conta. Inicia sessão para continuares a criar a loja.",
-            );
-
-            setLocation("/login");
-
-            return;
-          }
-
-          const sent =
-            await sendOtp(cleanEmail);
-
-          if (!sent) {
-            toast.error(
-              "Este email já está registado. Entra na tua conta ou tenta pedir o código novamente.",
-            );
-          }
-
-          return;
-        }
-
         toast.error(
-          result.error.message ||
-            "Não foi possível criar a conta.",
+          getSignUpErrorMessage(result.error),
         );
 
         return;
       }
 
-      setAccountExisted(false);
+      sessionStorage.removeItem(
+        "homsteg_business_types",
+      );
 
-      /*
-       * Percurso "Criar loja": a conta fica criada e a sessão
-       * ativa (requireEmailVerification: false), sem ecrã de
-       * código. O registo normal continua a pedir OTP.
-       */
-      if (hasStoreCreationIntent()) {
-        clearStoreCreationIntent();
+      sessionStorage.removeItem(
+        "homsteg_store_data",
+      );
 
-        toast.success(
-          "Conta criada! Vamos criar a tua loja.",
-        );
+      toast.success(
+        "Conta criada com sucesso! Já estás dentro.",
+      );
 
-        window.location.assign(
-          "/criar-loja/negocio",
-        );
-
-        return;
-      }
-
-      const sent =
-        await sendOtp(cleanEmail);
-
-      if (!sent) {
-        toast.error(
-          "A conta foi criada, mas não foi possível enviar o código. Tenta novamente.",
-        );
-      }
+      window.location.assign(
+        "/criar-loja/negocio",
+      );
     } catch (error: unknown) {
       console.error(
         "[CreateAccount] Unexpected error:",
@@ -519,216 +221,13 @@ export default function CreateAccount() {
       );
 
       toast.error(
-        getErrorMessage(error),
+        getUnexpectedErrorMessage(error),
       );
     } finally {
       setIsLoading(false);
       isSubmittingRef.current = false;
     }
   }
-
-  /*
-   * =====================================================
-   * OTP
-   * =====================================================
-   */
-
-  if (step === "otp") {
-    return (
-      <div className="min-h-screen bg-white text-black">
-        <div className="relative mx-auto flex min-h-screen w-full max-w-7xl overflow-hidden">
-          {/* Decoração */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute left-1/4 top-[-180px] h-[420px] w-[420px] rounded-full bg-slate-100/80 blur-3xl"
-          />
-
-          {/* Painel esquerdo */}
-          <div className="relative hidden flex-1 items-center px-12 lg:flex xl:px-20">
-            <div className="relative z-10 max-w-lg">
-              <div className="mb-10">
-                <HomstegLogo size={58} />
-              </div>
-
-              <div className="mb-5 inline-flex rounded-full border border-slate-200 bg-white px-4 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500 shadow-sm">
-                Verificação segura
-              </div>
-
-              <h2 className="text-5xl font-black leading-[1.02] tracking-[-0.05em] text-black xl:text-6xl">
-                Confirma
-                <br />
-                o teu email.
-              </h2>
-
-              <p className="mt-7 max-w-md text-[17px] leading-8 text-slate-500">
-                Enviámos um código de 6 dígitos
-                para o teu email. Introduz o código
-                para continuar a criar a tua loja.
-              </p>
-            </div>
-          </div>
-
-          {/* Formulário */}
-          <div className="relative z-10 flex w-full items-center justify-center px-5 py-8 sm:px-8 lg:w-[540px]">
-            <div className="w-full max-w-md">
-              {/* Logo mobile */}
-              <div className="mb-8 lg:hidden">
-                <HomstegLogo size={48} />
-              </div>
-
-              <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_20px_70px_rgba(15,23,42,0.08)]">
-                <div className="h-1.5 w-full bg-black" />
-
-                <div className="p-6 sm:p-8">
-                  <div className="mb-8">
-                    <h1 className="text-3xl font-black tracking-[-0.04em] text-black">
-                      Verifica o teu email
-                    </h1>
-
-                    <p className="mt-3 text-sm leading-6 text-slate-500">
-                      Enviámos um código para{" "}
-                      <span className="font-bold text-black">
-                        {otpEmail}
-                      </span>
-                      .
-                    </p>
-
-                    {accountExisted && (
-                      <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                        <p className="text-sm leading-6 text-slate-600">
-                          Este email já tem uma
-                          conta HOMSTEG. Confirma o
-                          código para continuar.
-                        </p>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="space-y-6">
-                    <div>
-                      <label className="mb-3 block text-[13px] font-bold text-slate-900">
-                        Código de verificação
-                      </label>
-
-                      <InputOTP
-                        maxLength={6}
-                        value={otp}
-                        onChange={(value) => {
-                          setOtp(value);
-                          setOtpError(null);
-                        }}
-                        disabled={
-                          isVerifyingOtp ||
-                          isSendingOtp
-                        }
-                        containerClassName="justify-center"
-                        aria-invalid={Boolean(
-                          otpError,
-                        )}
-                      >
-                        <InputOTPGroup className="gap-2">
-                          {Array.from({
-                            length: 6,
-                          }).map((_, index) => (
-                            <InputOTPSlot
-                              key={index}
-                              index={index}
-                              className="h-14 w-11 rounded-2xl border-slate-200 bg-slate-50 text-lg font-bold text-black transition-all data-[active=true]:border-black data-[active=true]:bg-white data-[active=true]:ring-4 data-[active=true]:ring-black/[0.04] aria-invalid:border-red-400/60 sm:h-15 sm:w-12"
-                            />
-                          ))}
-                        </InputOTPGroup>
-                      </InputOTP>
-
-                      {otpError && (
-                        <p className="mt-3 text-center text-sm font-medium text-red-500">
-                          {otpError}
-                        </p>
-                      )}
-
-                      <p className="mt-4 text-center text-xs leading-5 text-slate-400">
-                        Não recebeste? Verifica a
-                        caixa de spam ou as promoções.
-                      </p>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handleVerifyOtp}
-                      disabled={
-                        isVerifyingOtp ||
-                        isSendingOtp ||
-                        otp.length !== 6
-                      }
-                      className="group flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl bg-black px-5 text-sm font-bold text-white shadow-lg shadow-black/10 transition-all hover:-translate-y-0.5 hover:bg-slate-800 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {isVerifyingOtp
-                        ? "A verificar..."
-                        : "Confirmar código"}
-
-                      {!isVerifyingOtp && (
-                        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                      )}
-                    </button>
-
-                    <div className="flex items-center justify-between text-sm">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setStep("credentials");
-                          setOtp("");
-                          setOtpError(null);
-                        }}
-                        className="flex items-center gap-1.5 font-medium text-slate-500 transition hover:text-black"
-                        disabled={
-                          isVerifyingOtp ||
-                          isSendingOtp
-                        }
-                      >
-                        <ArrowLeft className="h-4 w-4" />
-                        Voltar
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          sendOtp(otpEmail)
-                        }
-                        disabled={
-                          isVerifyingOtp ||
-                          isSendingOtp ||
-                          resendIn > 0
-                        }
-                        className="font-bold text-black transition hover:text-slate-600 disabled:cursor-not-allowed disabled:text-slate-300"
-                      >
-                        {resendIn > 0
-                          ? `Reenviar código (${resendIn}s)`
-                          : "Reenviar código"}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setLocation("/")}
-                className="mx-auto mt-6 flex items-center gap-1.5 text-[13px] font-medium text-slate-400 transition hover:text-black"
-              >
-                <span>←</span>
-                <span>Voltar para a HOMSTEG</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  /*
-   * =====================================================
-   * CRIAR CONTA
-   * =====================================================
-   */
 
   return (
     <div className="min-h-screen bg-white text-black">
@@ -802,7 +301,8 @@ export default function CreateAccount() {
 
                   <p className="mt-3 text-sm leading-6 text-slate-500">
                     Cria a tua conta com email e
-                    palavra-passe.
+                    palavra-passe. Entras logo, sem
+                    código de verificação.
                   </p>
                 </div>
 
