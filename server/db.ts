@@ -1748,7 +1748,15 @@ export async function listPublicProducts(storeId: string) {
     .where(and(eq(products.storeId, storeId), eq(products.status, "active")))
     .orderBy(desc(products.createdAt))
     .limit(200);
-  return rows.map(row => ({
+
+  /*
+   * As imagens são guardadas como chaves R2 privadas.
+   * Sem esta assinatura a loja pública ficava com cartões
+   * sem imagem (imageUrl null).
+   */
+  const hydratedRows = await Promise.all(rows.map(hydrateProductAssets));
+
+  return hydratedRows.map(row => ({
     id: row.id,
     name: row.name,
     slug: row.slug,
@@ -1756,6 +1764,13 @@ export async function listPublicProducts(storeId: string) {
     compareAtPriceMzn: row.compareAtPriceMzn ?? null,
     stock: row.stock,
     featured: row.featured,
+    /*
+     * Categoria e estado fazem parte da projeção pública:
+     * o storefront usa a categoria nos menus e nos filtros.
+     * Só produtos "active" chegam aqui (ver WHERE acima).
+     */
+    category: row.category ?? null,
+    status: row.status,
     imageUrl: row.imageUrl ?? null,
     imageKeys: row.imageKeys ?? [],
     options: row.options ?? [],

@@ -526,6 +526,10 @@ export default function NewProductModal({
       return;
     }
 
+    /*
+     * Preço antigo opcional: só é inválido quando é menor
+     * que o preço actual. Vazio ou igual não bloqueia.
+     */
     const numericCompareAtPrice =
       compareAtPrice
         ? Number(compareAtPrice)
@@ -536,11 +540,11 @@ export default function NewProductModal({
       (!Number.isFinite(
         numericCompareAtPrice,
       ) ||
-        numericCompareAtPrice <=
+        numericCompareAtPrice <
           numericPrice)
     ) {
       setError(
-        "O preço antigo deve ser maior que o preço actual.",
+        "O preço antigo não pode ser menor que o preço actual.",
       );
       return;
     }
@@ -1054,6 +1058,10 @@ export default function NewProductModal({
                     placeholder="18000"
                     className="mt-2 h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-100"
                   />
+
+                  <span className="mt-1.5 block text-xs font-normal text-slate-400">
+                    Opcional. Deixe vazio se não houver preço antigo.
+                  </span>
                 </label>
               </div>
             </section>
@@ -1477,6 +1485,12 @@ export default function NewProductModal({
                     ),
                   )}
                 </select>
+
+                <span className="mt-2 block text-xs font-normal leading-5 text-amber-700">
+                  {storeCategories.length === 0
+                    ? "Ainda não tem categorias criadas. Pode criar em Categorias; sem categoria, o produto aparece como «Sem categoria» na loja."
+                    : "Opcional. Sem categoria, o produto aparece como «Sem categoria» na loja."}
+                </span>
               </label>
             </section>
 

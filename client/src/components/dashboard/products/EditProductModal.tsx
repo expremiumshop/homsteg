@@ -528,12 +528,16 @@ export default function EditProductModal({
       return;
     }
 
+    /*
+     * Preço antigo opcional: só é inválido quando é menor
+     * que o preço actual. Vazio ou igual não bloqueia.
+     */
     if (
       compareAtPrice &&
-      Number(compareAtPrice) <= Number(price)
+      Number(compareAtPrice) < Number(price)
     ) {
       setError(
-        "O preço antigo deve ser maior que o preço actual.",
+        "O preço antigo não pode ser menor que o preço actual.",
       );
       return;
     }
