@@ -19,6 +19,12 @@ import {
 
 interface FooterProps {
   storeName?: string;
+  /**
+   * Categorias reais da loja (nomes). Usadas na lista
+   * "Loja" do rodapé clássico. Vazio = só "Todas as
+   * categorias". Nunca mostrar categorias inventadas.
+   */
+  categories?: string[];
   whatsappNumber?: string;
   instagramUrl?: string;
   email?: string;
@@ -41,8 +47,18 @@ interface FooterSection {
   }[];
 }
 
+function footerCategorySlug(name: string) {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
 export function Footer({
   storeName = "NOVA STORE",
+  categories = [],
   whatsappNumber = "",
   instagramUrl = "#",
   email = "",
@@ -275,22 +291,14 @@ export function Footer({
           label: t("footer.allCategories"),
           href: withStoreContext(basePath),
         },
-        {
-          label: t("footer.electronics"),
-          href: withStoreContext(`${basePath}/pesquisa?categoria=eletronica`),
-        },
-        {
-          label: t("footer.fashion"),
-          href: withStoreContext(`${basePath}/pesquisa?categoria=moda`),
-        },
-        {
-          label: t("footer.beauty"),
-          href: withStoreContext(`${basePath}/pesquisa?categoria=beleza`),
-        },
-        {
-          label: t("footer.toys"),
-          href: withStoreContext(`${basePath}/pesquisa?categoria=brinquedos`),
-        },
+        ...categories.slice(0, 6).map((category) => ({
+          label: category,
+          href: withStoreContext(
+            `${basePath}/pesquisa?categoria=${encodeURIComponent(
+              footerCategorySlug(category),
+            )}`,
+          ),
+        })),
         {
           label: t("footer.newArrivals"),
           href: withStoreContext(`${basePath}/pesquisa?tipo=novidades`),
