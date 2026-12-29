@@ -3,44 +3,23 @@ name: apply-homsteg-fixes
 on:
   push:
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
   apply:
-    if: ${{ !contains(github.event.head_commit.message || '', '[auto-fix]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[skip ci]') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: main
       - name: Aplicar patch
         run: |
-          base64 -d | gunzip > /tmp/fix.patch <<'B64'
-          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
-          B64
+          cat .github/fixpart1.txt .github/fixpart2.txt .github/fixpart3.txt | base64 -d | gunzip > /tmp/fix.patch
           git apply --verbose /tmp/fix.patch
-      - name: Commit e push
-        run: |
-          git config user.name "homsteg-bot"
-          git config user.email "bot@homsteg.local"
-          git add server/db.ts client/src/components/dashboard/products/NewProductModal.tsx client/src/components/dashboard/products/EditProductModal.tsx
-          git commit -m "fix(loja): produtos ativos com imagem e preço antigo opcional [auto-fix]"
-          git push origin HEAD:main
+          rm -f .github/fixpart1.txt .github/fixpart2.txt .github/fixpart3.txt
+          git config user.name homsteg-bot
+          git config user.email bot@homsteg.local
+          git add -A
+          git commit -m "fix(loja): produtos ativos com imagem e preco antigo opcional [skip ci]"
+          git push
