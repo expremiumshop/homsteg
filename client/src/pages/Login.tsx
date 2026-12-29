@@ -22,6 +22,40 @@ import { trpc } from "@/lib/trpc";
 
 import { clearStoreCreationIntent } from "@/lib/store-creation-intent";
 
+/*
+ * Mensagens de erro claras para o login com email e
+ * palavra-passe.
+ */
+function getSignInErrorMessage(error: {
+  code?: string;
+  message?: string;
+}): string {
+  const code = (error.code ?? "").toUpperCase();
+
+  const message = (error.message ?? "").toLowerCase();
+
+  if (
+    code.includes("INVALID_EMAIL_OR_PASSWORD") ||
+    code.includes("INVALID_PASSWORD") ||
+    message.includes("invalid email or password") ||
+    message.includes("incorrect password")
+  ) {
+    return "Email ou palavra-passe incorretos.";
+  }
+
+  if (
+    code.includes("INVALID_EMAIL") ||
+    message.includes("invalid email")
+  ) {
+    return "Introduz um email válido.";
+  }
+
+  return (
+    error.message ||
+    "E-mail ou palavra-passe incorretos."
+  );
+}
+
 export default function Login() {
   const [, setLocation] = useLocation();
 
@@ -114,8 +148,7 @@ export default function Login() {
         );
 
         toast.error(
-          result.error.message ||
-            "E-mail ou palavra-passe incorretos.",
+          getSignInErrorMessage(result.error),
         );
 
         return;
@@ -338,10 +371,6 @@ export default function Login() {
                 <button
                   type="button"
                   onClick={() => {
-                    /*
-                     * O registo normal continua a pedir o
-                     * código enviado por email.
-                     */
                     clearStoreCreationIntent();
 
                     setLocation("/criar-conta");
