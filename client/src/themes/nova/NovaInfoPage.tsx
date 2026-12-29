@@ -45,6 +45,20 @@ function NovaInfoContent({ storeSlug }: { storeSlug: string }) {
   const isSearch = location.split("?")[0] === "/themes/nova/pesquisa";
   const query = new URLSearchParams(search).get("q")?.trim() ?? "";
 
+  function slugifyCategory(name: string) {
+    return name
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+  }
+
+  const categoryParam =
+    new URLSearchParams(search).get("categoria")?.trim() ?? "";
+  const normalizedCategory =
+    categoryParam.toLowerCase() === "todas" ? "" : categoryParam;
+
   const storeQuery = trpc.stores.bySlug.useQuery(
     { slug: storeSlug },
     { enabled: Boolean(storeSlug), retry: false },
@@ -57,6 +71,14 @@ function NovaInfoContent({ storeSlug }: { storeSlug: string }) {
     return publicProducts
       .filter((product) => product.status === "active")
       .filter((product) => {
+        if (normalizedCategory) {
+          const productCategory = product.category
+            ? slugifyCategory(product.category)
+            : "";
+          if (productCategory !== normalizedCategory) {
+            return false;
+          }
+        }
         if (!term) return true;
         return [product.name, product.description, product.category]
           .filter(Boolean)
@@ -72,7 +94,24 @@ function NovaInfoContent({ storeSlug }: { storeSlug: string }) {
         compare_at_price: product.compareAtPriceMzn,
         active: true,
       }));
-  }, [publicProducts, query]);
+  }, [publicProducts, query, normalizedCategory]);
+
+  const storeCategories = useMemo(() => {
+    const names = new Set<string>();
+    for (const product of publicProducts) {
+      if (product.status !== "active") continue;
+      const name = product.category?.trim();
+      if (name) names.add(name);
+    }
+    return ["Todos", ...Array.from(names)];
+  }, [publicProducts]);
+
+  const headerCategories = storeCategories.map((name, index) => ({
+    id: `info-category-${index}-${name}`,
+    name,
+    slug: name === "Todos" ? "todas" : slugifyCategory(name),
+    active: true,
+  }));
 
   const page = location.split("?")[0].split("/").pop();
   const titles: Record<string, string> = {
@@ -120,6 +159,8 @@ function NovaInfoContent({ storeSlug }: { storeSlug: string }) {
       <Header
         storeName={store?.name ?? "NOVA STORE"}
         storeSlug={storeSlug || undefined}
+        categories={headerCategories}
+        categoriesLoading={storeQuery.isLoading}
         cartCount={cartCount}
         whatsappNumber={store?.whatsapp ?? ""}
         basePath="/themes/nova"
@@ -177,6 +218,7 @@ function NovaInfoContent({ storeSlug }: { storeSlug: string }) {
       </main>
       <Footer
         storeName={store?.name ?? "NOVA STORE"}
+        categories={storeCategories.filter((name) => name !== "Todos")}
         whatsappNumber={store?.whatsapp ?? ""}
         basePath="/themes/nova"
         storeSlug={storeSlug}

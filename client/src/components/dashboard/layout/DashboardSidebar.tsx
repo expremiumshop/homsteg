@@ -208,7 +208,8 @@ function SidebarCreditCard() {
     stores.find((store) => store.id === activeStoreId)
       ?.id ?? stores[0]?.id;
 
-  const { creditMzn } = useStorePlan(storeId);
+  const { creditMzn, isLoading: creditsLoading } =
+    useStorePlan(storeId);
 
   return (
     <div className="rounded-2xl bg-[#111713] p-4 text-white">
@@ -219,7 +220,9 @@ function SidebarCreditCard() {
       </div>
 
       <p className="text-sm font-semibold">
-        {formatStoreCredit(creditMzn)}
+        {creditsLoading
+          ? "Créditos: …"
+          : formatStoreCredit(creditMzn)}
       </p>
 
       <p className="mt-1 text-xs leading-5 text-gray-400">
