@@ -6,17 +6,16 @@ function redact(text) {
 }
 
 const env = process.env;
-const hasMigrationUrl = Boolean(env.MIGRATION_DATABASE_URL);
-const hasDatabaseUrl = Boolean(env.DATABASE_URL);
+const migrationUrl = env.MIGRATION_DATABASE_URL || env.DATABASE_URL;
+const usedFallback = !env.MIGRATION_DATABASE_URL && Boolean(env.DATABASE_URL);
 
 const result = spawnSync("pnpm", ["run", "db:push"], {
   encoding: "utf8",
-  env,
+  env: { ...env, MIGRATION_DATABASE_URL: migrationUrl },
 });
 
 const report = [
-  "MIGRATION_DATABASE_URL present: " + hasMigrationUrl,
-  "DATABASE_URL present: " + hasDatabaseUrl,
+  "used DATABASE_URL fallback: " + usedFallback,
   "exit code: " + result.status,
   "--- stdout ---",
   redact(result.stdout),
