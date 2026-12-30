@@ -5,10 +5,14 @@ import { useI18n } from "@/lib/i18n-context";
 
 interface PromotionBarProps {
   product?: any;
+  showLimitedOffer?: boolean;
+  showCoupon?: boolean;
 }
 
 export default function PromotionBar({
   product,
+  showLimitedOffer = false,
+  showCoupon = false,
 }: PromotionBarProps) {
   const { t } = useI18n();
 
@@ -52,6 +56,10 @@ export default function PromotionBar({
     return () => clearInterval(timer);
   }, []);
 
+  if (!showLimitedOffer && !showCoupon) {
+    return null;
+  }
+
   return (
     <div
       className="
@@ -64,44 +72,46 @@ export default function PromotionBar({
         shadow-sm
       "
     >
-      {/* TÍTULO */}
-      <div
-        className="
-          flex
-          items-center
-          gap-3
-        "
-      >
+      {/* TÍTULO (oferta limitada) */}
+      {showLimitedOffer && (
         <div
           className="
-            rounded-full
-            bg-white/20
-            p-2
+            flex
+            items-center
+            gap-3
           "
         >
-          <Timer size={26} />
-        </div>
-
-        <div>
-          <h3
+          <div
             className="
-              text-lg
-              font-bold
+              rounded-full
+              bg-white/20
+              p-2
             "
           >
-            {t("product.limitedOffer")}
-          </h3>
+            <Timer size={26} />
+          </div>
 
-          <p
-            className="
-              text-sm
-              opacity-90
-            "
-          >
-            {t("product.enjoyBefore")}
-          </p>
+          <div>
+            <h3
+              className="
+                text-lg
+                font-bold
+              "
+            >
+              {t("product.limitedOffer")}
+            </h3>
+
+            <p
+              className="
+                text-sm
+                opacity-90
+              "
+            >
+              {t("product.enjoyBefore")}
+            </p>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* TEMPO + CUPOM */}
       <div
@@ -114,52 +124,56 @@ export default function PromotionBar({
         "
       >
         {/* CONTADOR */}
-        <div
-          className="
-            rounded-lg
-            bg-white
-            px-5
-            py-3
-            text-lg
-            font-bold
-            text-red-600
-          "
-        >
-          {String(time.hours).padStart(2, "0")}:
-          {String(time.minutes).padStart(2, "0")}:
-          {String(time.seconds).padStart(2, "0")}
-        </div>
+        {showLimitedOffer && (
+          <div
+            className="
+              rounded-lg
+              bg-white
+              px-5
+              py-3
+              text-lg
+              font-bold
+              text-red-600
+            "
+          >
+            {String(time.hours).padStart(2, "0")}:
+            {String(time.minutes).padStart(2, "0")}:
+            {String(time.seconds).padStart(2, "0")}
+          </div>
+        )}
 
         {/* CUPOM */}
-        <div
-          className="
-            flex
-            items-center
-            gap-2
-            rounded-lg
-            border
-            border-white/30
-            bg-white/20
-            px-5
-            py-3
-            font-semibold
-          "
-        >
-          <TicketPercent size={21} />
+        {showCoupon && (
+          <div
+            className="
+              flex
+              items-center
+              gap-2
+              rounded-lg
+              border
+              border-white/30
+              bg-white/20
+              px-5
+              py-3
+              font-semibold
+            "
+          >
+            <TicketPercent size={21} />
 
-          <div>
-            <p>{t("product.couponShort")}</p>
+            <div>
+              <p>{t("product.couponShort")}</p>
 
-            <p
-              className="
-                text-xs
-                opacity-80
-              "
-            >
-              {t("product.saveOnThis")}
-            </p>
+              <p
+                className="
+                  text-xs
+                  opacity-80
+                "
+              >
+                {t("product.saveOnThis")}
+              </p>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

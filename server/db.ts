@@ -20,6 +20,7 @@ import {
   storeApplications,
   storeCategories,
   stores,
+  storeCreditTransactions,
   storeCodeRedemptions,
   storeMembers,
   users,
@@ -340,6 +341,13 @@ export async function createStoreForUser({
       role: "owner",
     });
 
+    await tx.insert(storeCreditTransactions).values({
+      storeId: id,
+      amount: STORE_INITIAL_CREDIT,
+      balanceAfter: STORE_INITIAL_CREDIT,
+      description: "Créditos iniciais de boas-vindas",
+    });
+
     return created[0];
   });
 
@@ -648,6 +656,13 @@ export async function useStorePromoCode({
       })
       .where(eq(stores.id, storeId));
 
+    await tx.insert(storeCreditTransactions).values({
+      storeId,
+      amount: STORE_CODE_USER_REWARD,
+      balanceAfter: usingStore.creditMzn + STORE_CODE_USER_REWARD,
+      description: `Bônus por usar o código promocional ${code}`,
+    });
+
     /* Recompensa do dono (COMISSÃO — histórico
        acumulado): soma no commissionCredit e também no
        crédito atual creditMzn (o único saldo gasto no
@@ -660,6 +675,13 @@ export async function useStorePromoCode({
         updatedAt: new Date(),
       })
       .where(eq(stores.id, ownerStore.id));
+
+    await tx.insert(storeCreditTransactions).values({
+      storeId: ownerStore.id,
+      amount: STORE_CODE_OWNER_REWARD,
+      balanceAfter: ownerStore.creditMzn + STORE_CODE_OWNER_REWARD,
+      description: `Comissão por indicação (código ${code})`,
+    });
 
     /* Registo permanente do uso (índice único por storeId). */
     await tx.insert(storeCodeRedemptions).values({
@@ -812,6 +834,14 @@ export async function setStoreCreditMzn({
     throw new Error("DATABASE_UNAVAILABLE");
   }
 
+  const currentResult = await db
+    .select({ creditMzn: stores.creditMzn })
+    .from(stores)
+    .where(eq(stores.id, storeId))
+    .limit(1);
+
+  const current = currentResult[0]?.creditMzn ?? 0;
+
   const updated = await db
     .update(stores)
     .set({
@@ -820,6 +850,15 @@ export async function setStoreCreditMzn({
     })
     .where(eq(stores.id, storeId))
     .returning();
+
+  if (updated[0] && creditMzn !== current) {
+    await db.insert(storeCreditTransactions).values({
+      storeId,
+      amount: creditMzn - current,
+      balanceAfter: creditMzn,
+      description: "Ajuste de créditos pelo Admin",
+    });
+  }
 
   return updated[0] ?? null;
 }
@@ -866,6 +905,15 @@ export async function addStoreCreditMzn({
     })
     .where(eq(stores.id, storeId))
     .returning();
+
+  if (updated[0] && next !== current) {
+    await db.insert(storeCreditTransactions).values({
+      storeId,
+      amount: next - current,
+      balanceAfter: next,
+      description: "Ajuste de créditos pelo Admin",
+    });
+  }
 
   return updated[0] ?? null;
 }
@@ -1003,6 +1051,13 @@ export async function purchaseMarketFeature({
       storeId,
       featureKey,
       priceCredits: feature.priceCredits,
+    });
+
+    await tx.insert(storeCreditTransactions).values({
+      storeId,
+      amount: -feature.priceCredits,
+      balanceAfter: currentCredit - feature.priceCredits,
+      description: `Compra no Market: ${feature.name}`,
     });
 
     return {
@@ -2164,6 +2219,13 @@ export async function createStoreFromApplication(
       role: "owner",
     });
 
+    await tx.insert(storeCreditTransactions).values({
+      storeId,
+      amount: STORE_INITIAL_CREDIT,
+      balanceAfter: STORE_INITIAL_CREDIT,
+      description: "Créditos iniciais de boas-vindas",
+    });
+
     await tx
       .update(storeApplications)
       .set({
@@ -2506,4 +2568,96 @@ export async function getStoreStockCapacity(storeId: string): Promise<number> {
   const stockPackKeys = await listStoreStockPackKeys({ storeId });
 
   return computeStockCapacity(stockPackKeys);
+}
+
+/* ============================================================
+   STORE CREDIT HISTORY
+   ============================================================ */
+
+export async function listStoreCreditTransactions(
+  storeId: string,
+  limit = 100
+) {
+  const db = await getDb();
+
+  if (!db) {
+    return [];
+  }
+
+  return db
+    .select()
+    .from(storeCreditTransactions)
+    .where(eq(storeCreditTransactions.storeId, storeId))
+    .orderBy(desc(storeCreditTransactions.createdAt), desc(storeCreditTransactions.id))
+    .limit(limit);
+}
+
+/* ============================================================
+   STORE PAYMENTS (M-Pesa, e-Mola, pagamento na entrega)
+   ============================================================ */
+
+export async function updateStorePayments(
+  storeId: string,
+  input: {
+    mpesaNumber: string | null;
+    emolaNumber: string | null;
+    mpesaActive: boolean;
+    emolaActive: boolean;
+    codActive: boolean;
+  }
+) {
+  const db = await getDb();
+
+  if (!db) {
+    throw new Error("DATABASE_UNAVAILABLE");
+  }
+
+  const updated = await db
+    .update(stores)
+    .set({
+      paymentMpesaNumber: input.mpesaNumber,
+      paymentEmolaNumber: input.emolaNumber,
+      paymentMpesaActive: input.mpesaActive,
+      paymentEmolaActive: input.emolaActive,
+      paymentCodActive: input.codActive,
+      updatedAt: new Date(),
+    })
+    .where(eq(stores.id, storeId))
+    .returning();
+
+  return updated[0] ?? null;
+}
+
+/* ============================================================
+   STORE PRODUCT PAGE DISPLAY FLAGS (tema Nova)
+   ============================================================ */
+
+export async function updateStoreProductDisplay(
+  storeId: string,
+  input: {
+    showVerifiedSupplier: boolean;
+    showShippingTime: boolean;
+    showCoupon: boolean;
+    showLimitedOffer: boolean;
+  }
+) {
+  const db = await getDb();
+
+  if (!db) {
+    throw new Error("DATABASE_UNAVAILABLE");
+  }
+
+  const updated = await db
+    .update(stores)
+    .set({
+      showVerifiedSupplier: input.showVerifiedSupplier,
+      showShippingTime: input.showShippingTime,
+      showCoupon: input.showCoupon,
+      showLimitedOffer: input.showLimitedOffer,
+      updatedAt: new Date(),
+    })
+    .where(eq(stores.id, storeId))
+    .returning();
+
+  return updated[0] ?? null;
 }

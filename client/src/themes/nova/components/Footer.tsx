@@ -37,6 +37,8 @@ interface FooterProps {
    * atual da loja, inalterado.
    */
   footerModel?: string | null;
+  /** Métodos de pagamento ativos/configurados na loja. */
+  paymentMethods?: { key: string; name: string }[];
 }
 
 interface FooterSection {
@@ -66,6 +68,7 @@ export function Footer({
   storeSlug,
   year = 2026,
   footerModel,
+  paymentMethods = [],
 }: FooterProps) {
   /*
    * Moeda da loja (Configurações → Idioma e moeda). Os textos
@@ -616,92 +619,44 @@ export function Footer({
                 © {year} {storeName}. {t("footer.allRights")}
               </p>
 
-              <div
-                className="
-                  flex
-                  flex-col
-                  items-center
-                  gap-3
-                  @min-[768px]:flex-row
-                "
-              >
-                <span className="text-xs text-white/75">
-                  {t("footer.paymentMethods")}
-                </span>
+              {paymentMethods.length > 0 && (
+                <div
+                  className="
+                    flex
+                    flex-col
+                    items-center
+                    gap-3
+                    @min-[768px]:flex-row
+                  "
+                >
+                  <span className="text-xs text-white/75">
+                    {t("footer.paymentMethods")}
+                  </span>
 
-                <div className="flex gap-2">
-                  <div
-                    className="
-                      flex
-                      h-8
-                      min-w-[55px]
-                      items-center
-                      justify-center
-                      rounded
-                      bg-white/10
-                      px-2
-                      text-xs
-                      font-bold
-                      text-white
-                    "
-                  >
-                    M-Pesa
-                  </div>
-
-                  <div
-                    className="
-                      flex
-                      h-8
-                      min-w-[55px]
-                      items-center
-                      justify-center
-                      rounded
-                      bg-white/10
-                      px-2
-                      text-xs
-                      font-bold
-                      text-white
-                    "
-                  >
-                    e-Mola
-                  </div>
-
-                  <div
-                    className="
-                      flex
-                      h-8
-                      min-w-[55px]
-                      items-center
-                      justify-center
-                      rounded
-                      bg-white/10
-                      px-2
-                      text-xs
-                      font-bold
-                      text-white
-                    "
-                  >
-                    mKesh
-                  </div>
-
-                  <div
-                    className="
-                      flex
-                      h-8
-                      w-10
-                      items-center
-                      justify-center
-                      rounded
-                      bg-white/10
-                      text-xs
-                      font-bold
-                      text-white
-                    "
-                  >
-                    🏦
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {paymentMethods.map((method) => (
+                      <div
+                        key={method.key}
+                        className="
+                          flex
+                          h-8
+                          min-w-[55px]
+                          items-center
+                          justify-center
+                          rounded
+                          bg-white/10
+                          px-2
+                          text-xs
+                          font-bold
+                          text-white
+                        "
+                      >
+                        {method.name}
+                      </div>
+                    ))}
                   </div>
                 </div>
-              </div>
+              )}
             </div>
 
             <p className="mt-5 text-center text-xs text-white/70">
@@ -808,29 +763,24 @@ export function Footer({
 
         {/* PAGAMENTOS MOBILE */}
 
-        <div className="border-t border-white/15 pt-6">
-          <h4 className="mb-4 text-center text-sm font-semibold text-white">
-            {t("footer.paymentMethodsTitle")}
-          </h4>
+        {paymentMethods.length > 0 && (
+          <div className="border-t border-white/15 pt-6">
+            <h4 className="mb-4 text-center text-sm font-semibold text-white">
+              {t("footer.paymentMethodsTitle")}
+            </h4>
 
-          <div className="flex flex-wrap justify-center gap-2">
-            <div className="rounded bg-white/10 px-3 py-2 text-xs font-bold text-white">
-              M-Pesa
-            </div>
-
-            <div className="rounded bg-white/10 px-3 py-2 text-xs font-bold text-white">
-              e-Mola
-            </div>
-
-            <div className="rounded bg-white/10 px-3 py-2 text-xs font-bold text-white">
-              mKesh
-            </div>
-
-            <div className="rounded bg-white/10 px-3 py-2 text-xs font-bold text-white">
-              🏦 {t("footer.bank")}
+            <div className="flex flex-wrap justify-center gap-2">
+              {paymentMethods.map((method) => (
+                <div
+                  key={method.key}
+                  className="rounded bg-white/10 px-3 py-2 text-xs font-bold text-white"
+                >
+                  {method.name}
+                </div>
+              ))}
             </div>
           </div>
-        </div>
+        )}
 
         {/* REDES SOCIAIS */}
 

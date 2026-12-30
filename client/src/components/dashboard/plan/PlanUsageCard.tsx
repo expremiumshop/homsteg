@@ -31,7 +31,7 @@ export default function PlanUsageCard({
 }) {
   const { usageQuery, creditMzn } = useStorePlan(storeId);
 
-  if (usageQuery.isLoading) {
+  if (usageQuery.isLoading || creditMzn == null) {
     return (
       <div className="rounded-2xl border border-white/10 bg-[#111713] p-5">
         <div className="h-4 w-28 animate-pulse rounded bg-white/10" />

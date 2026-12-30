@@ -198,6 +198,10 @@ function NovaProductContent() {
           category?: string | null;
           currency?: string | null;
           status?: string | null;
+          showVerifiedSupplier?: boolean | null;
+          showShippingTime?: boolean | null;
+          showCoupon?: boolean | null;
+          showLimitedOffer?: boolean | null;
         }
       | undefined;
 
@@ -470,14 +474,19 @@ function NovaProductContent() {
             <div className="min-w-0 space-y-5">
               <ProductTop
                 product={product}
+                showVerifiedSupplier={Boolean(store.showVerifiedSupplier)}
               />
 
               <ProductInfo
                 product={product}
+                showLimitedOffer={Boolean(store.showLimitedOffer)}
+                showCoupon={Boolean(store.showCoupon)}
               />
 
               <PromotionBar
                 product={product}
+                showLimitedOffer={Boolean(store.showLimitedOffer)}
+                showCoupon={Boolean(store.showCoupon)}
               />
 
               <ProductPurchaseSection
@@ -487,7 +496,9 @@ function NovaProductContent() {
                 storeSlug={store.slug}
               />
 
-              <ShippingCard />
+              <ShippingCard
+                showShippingTime={Boolean(store.showShippingTime)}
+              />
 
               <GuaranteeCard />
             </div>

@@ -204,6 +204,13 @@
       "when": 1792186800000,
       "tag": "0028_product_variants",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1792273200000,
+      "tag": "0029_store_payments_product_display_credit_history",
+      "breakpoints": true
     }
   ]
 }

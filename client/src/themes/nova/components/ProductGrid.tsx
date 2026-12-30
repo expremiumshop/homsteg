@@ -21,6 +21,8 @@ interface ProductGridProps {
   storeName?: string;
   storeSlug?: string;
   title?: string;
+  /** Mensagem quando a pesquisa/filtro não devolve produtos. */
+  emptyMessage?: string;
 
   /** Modelo de cartão escolhido pela loja (1..8). */
   productCardModel?: string | null;
@@ -36,6 +38,7 @@ export function ProductGrid({
   storeName = "NOVA STORE",
   storeSlug,
   title,
+  emptyMessage,
   productCardModel,
   whatsappNumber,
 }: ProductGridProps) {
@@ -68,9 +71,13 @@ export function ProductGrid({
 
         {!loading && !error && products.length === 0 && (
           <div className="rounded-2xl border border-dashed border-border bg-white p-10 text-center text-sm text-muted-foreground">
-            {t("grid.empty")}
-            <br />
-            {t("grid.emptyHint")}
+            {emptyMessage ?? (
+              <>
+                {t("grid.empty")}
+                <br />
+                {t("grid.emptyHint")}
+              </>
+            )}
           </div>
         )}
 

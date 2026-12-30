@@ -66,6 +66,14 @@ export default function CreditsPage({
 
   const utils = trpc.useUtils();
 
+  const historyQuery = trpc.stores.credits.history.useQuery(
+    { storeId: storeId ?? "" },
+    {
+      enabled: Boolean(storeId),
+      refetchOnWindowFocus: true,
+    },
+  );
+
   const usePromoCode =
     trpc.stores.usage.usePromoCode.useMutation({
       onSuccess: async (result) => {
@@ -75,7 +83,10 @@ export default function CreditsPage({
 
         setPromoInput("");
 
-        await utils.stores.usage.current.invalidate();
+        await Promise.all([
+          utils.stores.usage.current.invalidate(),
+          utils.stores.credits.history.invalidate(),
+        ]);
       },
       onError: (error) => {
         toast.error(error.message);
@@ -100,7 +111,7 @@ export default function CreditsPage({
     });
   }
 
-  if (usageQuery.isLoading) {
+  if (usageQuery.isLoading || !usageQuery.data) {
     return (
       <div className="rounded-2xl border border-white/10 bg-[#111713] p-5">
         <div className="h-4 w-28 animate-pulse rounded bg-white/10" />
@@ -544,6 +555,57 @@ export default function CreditsPage({
               </button>
             </form>
           </div>
+        )}
+      </div>
+
+      {/* ==========================================================
+          HISTÓRICO DE CRÉDITOS (data, descrição, valor)
+          ========================================================== */}
+      <div className="relative mt-6 border-t border-white/10 pt-5">
+        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/50">
+          Histórico de créditos
+        </p>
+
+        {historyQuery.isLoading ? (
+          <p className="mt-3 text-xs text-white/45">
+            A carregar histórico...
+          </p>
+        ) : (historyQuery.data ?? []).length === 0 ? (
+          <p className="mt-3 text-xs text-white/45">
+            Ainda não há movimentos de créditos.
+          </p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {(historyQuery.data ?? []).map((entry) => (
+              <li
+                key={entry.id}
+                className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-white">
+                    {entry.description}
+                  </p>
+
+                  <p className="mt-0.5 text-[11px] text-white/45">
+                    {new Date(entry.createdAt).toLocaleDateString("pt-PT")}{" "}
+                    {new Date(entry.createdAt).toLocaleTimeString("pt-PT", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </p>
+                </div>
+
+                <span
+                  className={`shrink-0 text-sm font-black ${
+                    entry.amount >= 0 ? "text-lime-300" : "text-red-300"
+                  }`}
+                >
+                  {entry.amount >= 0 ? "+" : "-"}
+                  {formatCreditAmount(Math.abs(entry.amount))}
+                </span>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 

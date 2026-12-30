@@ -54,6 +54,9 @@ import {
   setStoreCreditMzn,
   addStoreCreditMzn,
   getStoreStockCapacity,
+  listStoreCreditTransactions,
+  updateStorePayments,
+  updateStoreProductDisplay,
   ensureStoreCode,
   getStoreCodeRedemption,
   useStorePromoCode,
@@ -667,6 +670,47 @@ export const appRouter = router({
              * para o carrossel do tema Nova.
              */
             bannerFeatures: store.bannerFeatures ?? {},
+
+            /* Textos fixos do produto (desligados por omissão). */
+            showVerifiedSupplier: store.showVerifiedSupplier ?? false,
+            showShippingTime: store.showShippingTime ?? false,
+            showCoupon: store.showCoupon ?? false,
+            showLimitedOffer: store.showLimitedOffer ?? false,
+
+            /*
+             * Só métodos realmente ativos e configurados seguem para
+             * o checkout. Cartão/PayPal só entram quando houver
+             * gateway ligado (não existe por agora).
+             */
+            paymentMethods: [
+              ...(store.paymentMpesaActive && store.paymentMpesaNumber?.trim()
+                ? [
+                    {
+                      key: "mpesa",
+                      name: "M-Pesa",
+                      number: store.paymentMpesaNumber.trim(),
+                    },
+                  ]
+                : []),
+              ...(store.paymentEmolaActive && store.paymentEmolaNumber?.trim()
+                ? [
+                    {
+                      key: "emola",
+                      name: "e-Mola",
+                      number: store.paymentEmolaNumber.trim(),
+                    },
+                  ]
+                : []),
+              ...(store.paymentCodActive
+                ? [
+                    {
+                      key: "cod",
+                      name: "Pagamento na entrega",
+                      number: null,
+                    },
+                  ]
+                : []),
+            ],
           },
           branding,
           products,
@@ -1466,6 +1510,180 @@ export const appRouter = router({
     }),
 
     /* ========================================================
+       PAGAMENTOS (M-Pesa, e-Mola, pagamento na entrega)
+       ======================================================== */
+
+    payments: router({
+      get: protectedProcedure
+        .input(z.object({ storeId: storeIdInput }))
+        .query(async ({ ctx, input }) => {
+          requireStoreAccess(
+            await userHasStoreAccess(
+              ctx.user.id,
+              input.storeId,
+              ctx.user.role === "admin"
+            )
+          );
+
+          const result = await getStoreWithUsage(input.storeId);
+
+          if (!result) {
+            throw new TRPCError({
+              code: "NOT_FOUND",
+              message: "Loja não encontrada.",
+            });
+          }
+
+          const store = result.store;
+
+          return {
+            mpesaNumber: store.paymentMpesaNumber ?? "",
+            emolaNumber: store.paymentEmolaNumber ?? "",
+            mpesaActive: store.paymentMpesaActive ?? false,
+            emolaActive: store.paymentEmolaActive ?? false,
+            codActive: store.paymentCodActive ?? true,
+          };
+        }),
+
+      update: protectedProcedure
+        .input(
+          z.object({
+            storeId: storeIdInput,
+            mpesaNumber: z.string().trim().max(20),
+            emolaNumber: z.string().trim().max(20),
+            mpesaActive: z.boolean(),
+            emolaActive: z.boolean(),
+            codActive: z.boolean(),
+          })
+        )
+        .mutation(async ({ ctx, input }) => {
+          requireStoreAccess(
+            await userHasStoreAccess(
+              ctx.user.id,
+              input.storeId,
+              ctx.user.role === "admin"
+            )
+          );
+
+          const phonePattern = /^[0-9+\s-]{7,20}$/;
+
+          if (input.mpesaActive && !phonePattern.test(input.mpesaNumber)) {
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message:
+                "Introduz um número M-Pesa válido da loja antes de ativar.",
+            });
+          }
+
+          if (input.emolaActive && !phonePattern.test(input.emolaNumber)) {
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message:
+                "Introduz um número e-Mola válido da loja antes de ativar.",
+            });
+          }
+
+          const store = await updateStorePayments(input.storeId, {
+            mpesaNumber: input.mpesaNumber || null,
+            emolaNumber: input.emolaNumber || null,
+            mpesaActive: input.mpesaActive,
+            emolaActive: input.emolaActive,
+            codActive: input.codActive,
+          });
+
+          if (!store) {
+            throw new TRPCError({
+              code: "NOT_FOUND",
+              message: "Loja não encontrada.",
+            });
+          }
+
+          return {
+            mpesaNumber: store.paymentMpesaNumber ?? "",
+            emolaNumber: store.paymentEmolaNumber ?? "",
+            mpesaActive: store.paymentMpesaActive ?? false,
+            emolaActive: store.paymentEmolaActive ?? false,
+            codActive: store.paymentCodActive ?? true,
+          };
+        }),
+    }),
+
+    /* ========================================================
+       PÁGINA DO PRODUTO — textos fixos (tema Nova)
+       ======================================================== */
+
+    productDisplay: router({
+      update: protectedProcedure
+        .input(
+          z.object({
+            storeId: storeIdInput,
+            showVerifiedSupplier: z.boolean(),
+            showShippingTime: z.boolean(),
+            showCoupon: z.boolean(),
+            showLimitedOffer: z.boolean(),
+          })
+        )
+        .mutation(async ({ ctx, input }) => {
+          requireStoreAccess(
+            await userHasStoreAccess(
+              ctx.user.id,
+              input.storeId,
+              ctx.user.role === "admin"
+            )
+          );
+
+          const store = await updateStoreProductDisplay(input.storeId, {
+            showVerifiedSupplier: input.showVerifiedSupplier,
+            showShippingTime: input.showShippingTime,
+            showCoupon: input.showCoupon,
+            showLimitedOffer: input.showLimitedOffer,
+          });
+
+          if (!store) {
+            throw new TRPCError({
+              code: "NOT_FOUND",
+              message: "Loja não encontrada.",
+            });
+          }
+
+          return {
+            showVerifiedSupplier: store.showVerifiedSupplier,
+            showShippingTime: store.showShippingTime,
+            showCoupon: store.showCoupon,
+            showLimitedOffer: store.showLimitedOffer,
+          };
+        }),
+    }),
+
+    /* ========================================================
+       HISTÓRICO DE CRÉDITOS
+       ======================================================== */
+
+    credits: router({
+      history: protectedProcedure
+        .input(z.object({ storeId: storeIdInput }))
+        .query(async ({ ctx, input }) => {
+          requireStoreAccess(
+            await userHasStoreAccess(
+              ctx.user.id,
+              input.storeId,
+              ctx.user.role === "admin"
+            )
+          );
+
+          const rows = await listStoreCreditTransactions(input.storeId);
+
+          return rows.map(row => ({
+            id: row.id,
+            amount: row.amount,
+            balanceAfter: row.balanceAfter,
+            description: row.description,
+            createdAt: row.createdAt,
+          }));
+        }),
+    }),
+
+    /* ========================================================
        CHECKOUT
        ======================================================== */
 
@@ -2047,7 +2265,7 @@ export const appRouter = router({
         if (productsUsed >= stockCapacity) {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: `Capacidade de estoque cheia (${productsUsed}/${stockCapacity} produtos). Compra mais capacidade no Market (Estoque).`,
+            message: `Atingiste o limite de ${stockCapacity} produtos da tua loja. Compra mais espaço no Market para continuar a adicionar produtos.`,
           });
         }
 

@@ -40,6 +40,7 @@ type SettingsSection =
   | "checkout"
   | "entrega"
   | "pagamentos"
+  | "produto"
   | "seo"
   | "notificacoes"
   | "politicas"
@@ -66,6 +67,7 @@ const sections: {
   { id: "checkout", labelKey: "set.sec.checkout", icon: CreditCard },
   { id: "entrega", labelKey: "set.sec.delivery", icon: Truck },
   { id: "pagamentos", labelKey: "set.sec.payments", icon: Wallet },
+  { id: "produto", labelKey: "set.sec.product", icon: Package },
   { id: "seo", labelKey: "set.sec.seo", icon: Search },
   { id: "notificacoes", labelKey: "set.sec.notifications", icon: Bell },
   { id: "politicas", labelKey: "set.sec.policies", icon: Package },
@@ -186,12 +188,18 @@ export default function SettingsPage({ storeId }: { storeId?: string }) {
   const [language, setLanguage] = useState<Language>("pt");
   const [customDomainInput, setCustomDomainInput] = useState("");
 
+  const [showVerifiedSupplier, setShowVerifiedSupplier] = useState(false);
+  const [showShippingTime, setShowShippingTime] = useState(false);
+  const [showCoupon, setShowCoupon] = useState(false);
+  const [showLimitedOffer, setShowLimitedOffer] = useState(false);
+
   const [saved, setSaved] = useState(false);
 
   const utils = trpc.useUtils();
   const storesQuery = trpc.stores.mine.useQuery();
   const updateWhatsApp = trpc.stores.checkout.updateWhatsApp.useMutation();
   const updateLocale = trpc.stores.locale.update.useMutation();
+  const updateProductDisplay = trpc.stores.productDisplay.update.useMutation();
   const domainQuery = trpc.stores.domain.get.useQuery(
     { storeId: storeId ?? "" },
     {
@@ -287,6 +295,19 @@ export default function SettingsPage({ storeId }: { storeId?: string }) {
     setCurrency(normalizeCurrency(selectedStore?.currency));
   }, [selectedStore?.id, selectedStore?.language, selectedStore?.currency]);
 
+  useEffect(() => {
+    setShowVerifiedSupplier(Boolean(selectedStore?.showVerifiedSupplier));
+    setShowShippingTime(Boolean(selectedStore?.showShippingTime));
+    setShowCoupon(Boolean(selectedStore?.showCoupon));
+    setShowLimitedOffer(Boolean(selectedStore?.showLimitedOffer));
+  }, [
+    selectedStore?.id,
+    selectedStore?.showVerifiedSupplier,
+    selectedStore?.showShippingTime,
+    selectedStore?.showCoupon,
+    selectedStore?.showLimitedOffer,
+  ]);
+
   const handleSave = async () => {
     if (!storeId) {
       toast.error(t("set.toastNoStore"));
@@ -312,6 +333,14 @@ export default function SettingsPage({ storeId }: { storeId?: string }) {
         storeId,
         language,
         currency,
+      });
+
+      await updateProductDisplay.mutateAsync({
+        storeId,
+        showVerifiedSupplier,
+        showShippingTime,
+        showCoupon,
+        showLimitedOffer,
       });
 
       await utils.stores.mine.invalidate();
@@ -349,10 +378,16 @@ export default function SettingsPage({ storeId }: { storeId?: string }) {
         <button
           type="button"
           onClick={handleSave}
-          disabled={updateWhatsApp.isPending || updateLocale.isPending}
+          disabled={
+            updateWhatsApp.isPending ||
+            updateLocale.isPending ||
+            updateProductDisplay.isPending
+          }
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
         >
-          {updateWhatsApp.isPending || updateLocale.isPending ? (
+          {updateWhatsApp.isPending ||
+          updateLocale.isPending ||
+          updateProductDisplay.isPending ? (
             t("set.saving")
           ) : saved ? (
             <>
@@ -1006,6 +1041,49 @@ export default function SettingsPage({ storeId }: { storeId?: string }) {
                   title={t("set.pay.cod")}
                   description={t("set.pay.codDesc")}
                   enabled={null}
+                />
+              </div>
+            )}
+
+            {/* Página do produto (tema Nova) */}
+            {activeSection === "produto" && (
+              <div className="p-5 sm:p-6">
+                <div className="mb-4">
+                  <h3 className="text-base font-semibold text-slate-900">
+                    {t("set.product.heading")}
+                  </h3>
+
+                  <p className="mt-1 text-sm text-slate-500">
+                    {t("set.product.desc")}
+                  </p>
+                </div>
+
+                <SettingRow
+                  title={t("set.product.verified")}
+                  description={t("set.product.verifiedDesc")}
+                  enabled={showVerifiedSupplier}
+                  onChange={setShowVerifiedSupplier}
+                />
+
+                <SettingRow
+                  title={t("set.product.shipping")}
+                  description={t("set.product.shippingDesc")}
+                  enabled={showShippingTime}
+                  onChange={setShowShippingTime}
+                />
+
+                <SettingRow
+                  title={t("set.product.coupon")}
+                  description={t("set.product.couponDesc")}
+                  enabled={showCoupon}
+                  onChange={setShowCoupon}
+                />
+
+                <SettingRow
+                  title={t("set.product.limited")}
+                  description={t("set.product.limitedDesc")}
+                  enabled={showLimitedOffer}
+                  onChange={setShowLimitedOffer}
                 />
               </div>
             )}

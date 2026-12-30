@@ -6,7 +6,11 @@ import {
 
   import { useI18n } from "@/lib/i18n-context";
 
-  export default function ShippingCard() {
+  export default function ShippingCard({
+    showShippingTime = false,
+  }: {
+    showShippingTime?: boolean;
+  }) {
     const { t } = useI18n();
     return (
       <div
@@ -83,27 +87,30 @@ import {
             </div>
           </div>
   
-          {/* PRAZO */}
-          <div
-            className="
-              flex
-              gap-3
-              rounded-lg
-              bg-gray-50
-              p-3
-            "
-          >
-            <Clock className="text-green-600" />
-  
-            <div>              <p className="text-sm font-medium">
-                {t("product.estimatedTime")}
-              </p>
+          {/* PRAZO (opcional pela loja) */}
+          {showShippingTime && (
+            <div
+              className="
+                flex
+                gap-3
+                rounded-lg
+                bg-gray-50
+                p-3
+              "
+            >
+              <Clock className="text-green-600" />
 
-              <p className="text-xs text-gray-500">
-                {t("product.businessDays")}
-              </p>
+              <div>
+                <p className="text-sm font-medium">
+                  {t("product.estimatedTime")}
+                </p>
+
+                <p className="text-xs text-gray-500">
+                  {t("product.businessDays")}
+                </p>
+              </div>
             </div>
-          </div>
+          )}
         </div>
   
         <div

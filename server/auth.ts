@@ -92,6 +92,7 @@ const baseURLHosts = Array.from(
     [
       "www.homsteg.com",
       "homsteg.com",
+      "*.homsteg.com",
       "localhost:3000",
       "127.0.0.1:3000",
       getConfiguredHost(configuredBaseURL),
@@ -130,6 +131,7 @@ const trustedOrigins = Array.from(
     [
       OFFICIAL_PRODUCTION_URL,
       "https://homsteg.com",
+      "https://*.homsteg.com",
       fallbackBaseURL,
       configuredBaseURL,
       "http://localhost:3000",

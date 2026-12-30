@@ -29,7 +29,9 @@ export default function PlanSidebarCard({
       </p>
 
       <p className="mt-1 text-sm font-semibold">
-        {isLoading ? "…" : formatCreditAmount(creditMzn)}
+        {isLoading || creditMzn == null
+          ? "…"
+          : formatCreditAmount(creditMzn)}
       </p>
 
       <Link

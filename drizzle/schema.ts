@@ -321,6 +321,38 @@ n   * stores/{storeId}/branding/.
       .notNull()
       .default({}),
 
+    /*
+     * Pagamentos configurados pela loja (checkout).
+     * M-Pesa/e-Mola só aparecem no checkout quando ativos e
+     * com número preenchido. Pagamento na entrega nasce ativo.
+     */
+    paymentMpesaNumber: varchar("paymentMpesaNumber", { length: 20 }),
+    paymentEmolaNumber: varchar("paymentEmolaNumber", { length: 20 }),
+    paymentMpesaActive: boolean("paymentMpesaActive")
+      .notNull()
+      .default(false),
+    paymentEmolaActive: boolean("paymentEmolaActive")
+      .notNull()
+      .default(false),
+    paymentCodActive: boolean("paymentCodActive")
+      .notNull()
+      .default(true),
+
+    /*
+     * Textos fixos da página do produto (tema Nova).
+     * Desligados por omissão: só aparecem se a loja os ligar.
+     */
+    showVerifiedSupplier: boolean("showVerifiedSupplier")
+      .notNull()
+      .default(false),
+    showShippingTime: boolean("showShippingTime")
+      .notNull()
+      .default(false),
+    showCoupon: boolean("showCoupon").notNull().default(false),
+    showLimitedOffer: boolean("showLimitedOffer")
+      .notNull()
+      .default(false),
+
     createdAt: timestamp("createdAt", {
       withTimezone: true,
     })
@@ -589,6 +621,44 @@ export const storeMarketFeatures = pgTable(
       table.featureKey
     ),
     index("store_market_features_store_id_idx").on(table.storeId),
+  ]
+);
+
+/* ============================================================
+   STORE CREDIT TRANSACTIONS (histórico de créditos)
+
+   Regista cada movimento do saldo de créditos da loja:
+   créditos iniciais, compras no Market, comissões, bônus e
+   ajustes do Admin. O saldo continua a viver em stores.creditMzn.
+   ============================================================ */
+export const storeCreditTransactions = pgTable(
+  "store_credit_transactions",
+  {
+    id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+
+    storeId: varchar("storeId", {
+      length: 64,
+    }).notNull(),
+
+    /* Valor do movimento: positivo entra, negativo sai. */
+    amount: integer("amount").notNull(),
+
+    /* Saldo depois do movimento (null nos registos antigos). */
+    balanceAfter: integer("balanceAfter"),
+
+    description: text("description").notNull(),
+
+    createdAt: timestamp("createdAt", {
+      withTimezone: true,
+    })
+      .defaultNow()
+      .notNull(),
+  },
+  table => [
+    index("store_credit_transactions_store_idx").on(
+      table.storeId,
+      table.createdAt
+    ),
   ]
 );
 

@@ -140,6 +140,7 @@ const pt = {
   "set.sec.checkout": "Checkout",
   "set.sec.delivery": "Entrega",
   "set.sec.payments": "Pagamentos",
+  "set.sec.product": "Página do produto",
   "set.sec.seo": "SEO",
   "set.sec.notifications": "Notificações",
   "set.sec.policies": "Políticas",
@@ -284,6 +285,23 @@ const pt = {
   "set.pay.cod": "Pagamento na entrega",
   "set.pay.codDesc": "Permitir pagamento no momento da entrega.",
 
+  /* Página do produto (tema Nova). */
+  "set.product.heading": "Textos da página do produto",
+  "set.product.desc":
+    "Escolha os textos que aparecem na página do produto do tema Nova. Todos começam desligados.",
+  "set.product.verified": "Fornecedor verificado",
+  "set.product.verifiedDesc":
+    "Mostra “Fornecedor verificado” na página do produto.",
+  "set.product.shipping": "Prazo de entrega (7 - 15 dias úteis)",
+  "set.product.shippingDesc":
+    "Mostra “7 - 15 dias úteis” no cartão de entrega.",
+  "set.product.coupon": "Cupom — Economize nesta compra",
+  "set.product.couponDesc":
+    "Mostra o bloco de cupom na página do produto.",
+  "set.product.limited": "Oferta especial com contador",
+  "set.product.limitedDesc":
+    "Mostra “Oferta especial por tempo limitado” e o contador na página do produto.",
+
   /* SEO. */
   "set.seo.title": "Título da loja",
   "set.seo.titlePlaceholder": "Nome da sua loja",
@@ -391,6 +409,7 @@ const en: Record<PanelTranslationKey, string> = {
   "set.sec.checkout": "Checkout",
   "set.sec.delivery": "Delivery",
   "set.sec.payments": "Payments",
+  "set.sec.product": "Product page",
   "set.sec.seo": "SEO",
   "set.sec.notifications": "Notifications",
   "set.sec.policies": "Policies",
@@ -518,6 +537,23 @@ const en: Record<PanelTranslationKey, string> = {
   "set.pay.cardDesc": "Allow card payments.",
   "set.pay.cod": "Pay on delivery",
   "set.pay.codDesc": "Allow payment at delivery time.",
+
+  /* Product page (Nova theme). */
+  "set.product.heading": "Product page texts",
+  "set.product.desc":
+    "Choose which texts appear on the Nova theme product page. All start turned off.",
+  "set.product.verified": "Verified supplier",
+  "set.product.verifiedDesc":
+    "Shows “Verified supplier” on the product page.",
+  "set.product.shipping": "Delivery time (7 - 15 business days)",
+  "set.product.shippingDesc":
+    "Shows “7 - 15 business days” on the delivery card.",
+  "set.product.coupon": "Coupon — Save on this purchase",
+  "set.product.couponDesc":
+    "Shows the coupon block on the product page.",
+  "set.product.limited": "Limited-time special offer with timer",
+  "set.product.limitedDesc":
+    "Shows “Special offer for a limited time” and the timer on the product page.",
 
   "set.seo.title": "Store title",
   "set.seo.titlePlaceholder": "Your store name",

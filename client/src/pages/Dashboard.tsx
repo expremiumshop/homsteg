@@ -191,7 +191,7 @@ function DashboardContent({
       return <CustomersPage />;
 
     case "payments":
-      return <PaymentsPage />;
+      return <PaymentsPage storeId={storeId} />;
 
     case "shipping":
       return <ShippingPage />;

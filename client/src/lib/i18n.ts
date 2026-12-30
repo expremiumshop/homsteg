@@ -133,6 +133,7 @@ const pt = {
   "grid.loading": "Carregando produtos...",
   "grid.empty": "Ainda não há produtos na loja.",
   "grid.emptyHint": "Adicione produtos no painel de administração.",
+  "grid.noResults": "Nenhum produto encontrado para “{query}”.",
 
   /* Loja (estados e secção "Sobre a loja"). */
   "store.notFound": "Loja não encontrada",
@@ -311,6 +312,11 @@ const pt = {
   "checkout.guarantee100": "Garantia 100%",
   "checkout.removeProduct": "Eliminar produto",
   "checkout.bankCard": "Cartão bancário",
+  "checkout.payInstructions":
+    "Envie o valor para {number} e mande o comprovativo.",
+  "checkout.cashOnDelivery": "Pagas quando recebes a encomenda.",
+  "checkout.noPaymentMethods":
+    "Esta loja ainda não configurou métodos de pagamento. Fala com a loja pelo WhatsApp.",
   "checkout.errName": "Digite o seu nome completo.",
   "checkout.errPhone": "Digite o seu telefone.",
   "checkout.errPhoneInvalid": "Digite um telefone válido.",
@@ -507,6 +513,7 @@ const en: Record<TranslationKey, string> = {
   "grid.loading": "Loading products...",
   "grid.empty": "There are no products in the store yet.",
   "grid.emptyHint": "Add products from the admin panel.",
+  "grid.noResults": "No products found for “{query}”.",
 
   "store.notFound": "Store not found",
   "store.notFoundHint": "We couldn't find the requested store.",
@@ -692,6 +699,11 @@ const en: Record<TranslationKey, string> = {
   "checkout.guarantee100": "100% guarantee",
   "checkout.removeProduct": "Remove product",
   "checkout.bankCard": "Bank card",
+  "checkout.payInstructions":
+    "Send the amount to {number} and send the proof of payment.",
+  "checkout.cashOnDelivery": "You pay when you receive the order.",
+  "checkout.noPaymentMethods":
+    "This store has not set up payment methods yet. Contact the store on WhatsApp.",
   "checkout.errName": "Enter your full name.",
   "checkout.errPhone": "Enter your phone number.",
   "checkout.errPhoneInvalid": "Enter a valid phone number.",

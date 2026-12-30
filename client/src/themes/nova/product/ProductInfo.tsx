@@ -2,10 +2,14 @@ import { useI18n } from "@/lib/i18n-context";
 
 interface ProductInfoProps {
   product: any;
+  showLimitedOffer?: boolean;
+  showCoupon?: boolean;
 }
 
 export default function ProductInfo({
   product,
+  showLimitedOffer = false,
+  showCoupon = false,
 }: ProductInfoProps) {
   /*
    * Moeda da loja (Configurações → Idioma e moeda): o preço
@@ -58,50 +62,54 @@ export default function ProductInfo({
           )}
         </div>
 
-        {/* OFERTA */}
-        <p className="mt-2 text-sm font-medium text-red-600">
-          {t("product.limitedOffer")}
-        </p>
+        {/* OFERTA (opcional pela loja) */}
+        {showLimitedOffer && (
+          <p className="mt-2 text-sm font-medium text-red-600">
+            {t("product.limitedOffer")}
+          </p>
+        )}
       </div>
 
       {/* =====================================================
-          CUPOM
+          CUPOM (opcional pela loja)
           ===================================================== */}
-      <div
-        className="
-          flex
-          items-center
-          justify-between
-          rounded-lg
-          bg-orange-50
-          p-3.5
-        "
-      >
-        <div>
-          <p className="text-sm font-semibold text-orange-700">
-            {t("product.couponShort")}
-          </p>
-
-          <p className="text-xs text-gray-600">
-            {t("product.saveOnThis")}
-          </p>
-        </div>
-
-        <button
-          type="button"
+      {showCoupon && (
+        <div
           className="
+            flex
+            items-center
+            justify-between
             rounded-lg
-            bg-orange-500
-            px-3.5
-            py-1.5
-            text-xs
-            font-semibold
-            text-white
+            bg-orange-50
+            p-3.5
           "
         >
-          {t("product.get")}
-        </button>
-      </div>
+          <div>
+            <p className="text-sm font-semibold text-orange-700">
+              {t("product.couponShort")}
+            </p>
+
+            <p className="text-xs text-gray-600">
+              {t("product.saveOnThis")}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            className="
+              rounded-lg
+              bg-orange-500
+              px-3.5
+              py-1.5
+              text-xs
+              font-semibold
+              text-white
+            "
+          >
+            {t("product.get")}
+          </button>
+        </div>
+      )}
 
       {/* =====================================================
           ESTOQUE

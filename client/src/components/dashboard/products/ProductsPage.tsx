@@ -9,6 +9,8 @@ import {
   XCircle,
 } from "lucide-react";
 
+import { Link } from "wouter";
+
 import EditProductModal from "./EditProductModal";
 import NewProductModal from "./NewProductModal";
 import { trpc } from "@/lib/trpc";
@@ -164,6 +166,31 @@ export default function ProductsPage({
     [productsQuery.data],
   );
 
+  /*
+   * Capacidade de estoque: mesma fonte do Market > Estoque
+   * (stores.usage.current), para o limite ser igual nos dois sítios.
+   */
+  const usageQuery = trpc.stores.usage.current.useQuery(
+    { storeId: storeId ?? "" },
+    {
+      enabled: Boolean(storeId),
+      refetchOnWindowFocus: true,
+    },
+  );
+
+  const stockCapacity = usageQuery.data?.stockCapacity ?? null;
+
+  const productsUsed =
+    usageQuery.data?.productsUsed ?? products.length;
+
+  const atProductLimit =
+    stockCapacity !== null && stockCapacity > 0 && productsUsed >= stockCapacity;
+
+  const limitMessage =
+    stockCapacity !== null
+      ? `Atingiste o limite de ${stockCapacity} produtos da tua loja. Compra mais espaço no Market para continuar a adicionar produtos.`
+      : "";
+
   const [search, setSearch] = useState("");
 
   const [statusFilter, setStatusFilter] = useState<
@@ -315,6 +342,12 @@ export default function ProductsPage({
               <p className="mt-1 text-sm text-slate-500">
                 Adicione, organize e acompanhe os produtos da sua loja.
               </p>
+
+              {stockCapacity !== null && (
+                <p className="mt-1 text-xs text-slate-400">
+                  {productsUsed} de {stockCapacity} produtos
+                </p>
+              )}
             </div>
 
             <button
@@ -327,6 +360,20 @@ export default function ProductsPage({
             </button>
           </div>
         </div>
+
+        {/* Limite de produtos: só aparece quando a loja atinge a capacidade. */}
+        {atProductLimit && (
+          <div className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm font-medium text-amber-900">{limitMessage}</p>
+
+            <Link
+              href="/app/market?categoria=stock"
+              className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-800"
+            >
+              Comprar espaço no Market
+            </Link>
+          </div>
+        )}
 
         {/* Stats */}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -688,6 +735,11 @@ export default function ProductsPage({
       {showNewProduct && (
         <NewProductModal
           storeId={storeId}
+          stockLimit={
+            stockCapacity !== null
+              ? { used: productsUsed, capacity: stockCapacity }
+              : null
+          }
           onClose={() => setShowNewProduct(false)}
         />
       )}

@@ -136,7 +136,22 @@ export default function MarketPage({
    * por estado interno — sem alterar rotas.
    */
   const [selectedCategory, setSelectedCategory] =
-    useState<MarketSectionKind | null>(null);
+    useState<MarketSectionKind | null>(() => {
+      if (typeof window === "undefined") return null;
+
+      const params = new URLSearchParams(window.location.search);
+      const wanted = (
+        params.get("categoria") ??
+        params.get("category") ??
+        ""
+      ).toLowerCase();
+
+      return MARKET_HOME_CARDS.some(
+        (card) => card.kind === wanted,
+      )
+        ? (wanted as MarketSectionKind)
+        : null;
+    });
 
   /*
    * Funcionalidades Market ativas com preços em créditos.
@@ -205,6 +220,7 @@ export default function MarketPage({
         await Promise.all([
           utils.market.purchases.mine.invalidate(),
           utils.stores.usage.current.invalidate(),
+          utils.stores.credits.history.invalidate(),
         ]);
       },
       onError: (error) => {

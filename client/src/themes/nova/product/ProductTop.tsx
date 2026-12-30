@@ -4,10 +4,12 @@ import { useI18n } from "@/lib/i18n-context";
 
 interface ProductTopProps {
   product: any;
+  showVerifiedSupplier?: boolean;
 }
 
 export default function ProductTop({
   product,
+  showVerifiedSupplier = false,
 }: ProductTopProps) {
   const { t } = useI18n();
   return (
@@ -52,57 +54,59 @@ export default function ProductTop({
           gap-3
         "
       >
-        {/* FORNECEDOR VERIFICADO */}
+        {/* FORNECEDOR VERIFICADO (opcional pela loja) */}
 
-        <div
-          className="
-            flex
-            min-w-0
-            max-w-full
-            items-center
-            gap-3
-            rounded-lg
-            border
-            border-green-200
-            bg-green-50
-            px-4
-            py-3
-          "
-        >
-          <ShieldCheck
+        {showVerifiedSupplier && (
+          <div
             className="
-              h-5
-              w-5
-              shrink-0
-              text-green-600
+              flex
+              min-w-0
+              max-w-full
+              items-center
+              gap-3
+              rounded-lg
+              border
+              border-green-200
+              bg-green-50
+              px-4
+              py-3
             "
-          />
-
-          <div className="min-w-0 max-w-full">
-            <p
+          >
+            <ShieldCheck
               className="
-                max-w-full
-                break-words
-                text-sm
-                font-semibold
-                text-green-700
+                h-5
+                w-5
+                shrink-0
+                text-green-600
               "
-            >
-              ✓ {t("product.verifiedSupplier")}
-            </p>
+            />
 
-            <p
-              className="
-                max-w-full
-                break-words
-                text-xs
-                text-gray-600
-              "
-            >
-              {t("product.reviewedSafe")}
-            </p>
+            <div className="min-w-0 max-w-full">
+              <p
+                className="
+                  max-w-full
+                  break-words
+                  text-sm
+                  font-semibold
+                  text-green-700
+                "
+              >
+                ✓ {t("product.verifiedSupplier")}
+              </p>
+
+              <p
+                className="
+                  max-w-full
+                  break-words
+                  text-xs
+                  text-gray-600
+                "
+              >
+                {t("product.reviewedSafe")}
+              </p>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* COMPARTILHAR */}
 

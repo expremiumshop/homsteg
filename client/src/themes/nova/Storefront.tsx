@@ -90,6 +90,9 @@ type StoreData = {
 
   /* Textos por slide (título/subtítulo). */
   bannerTexts?: BannerText[];
+
+  /* Métodos de pagamento ativos/configurados da loja. */
+  paymentMethods?: { key: string; name: string; number: string | null }[];
 };
 
 /*
@@ -804,6 +807,7 @@ export default function NovaStorefront({
         basePath="/themes/nova"
         storeSlug={store?.slug}
         footerModel={footerModel}
+        paymentMethods={store?.paymentMethods ?? []}
       />
 
       {/* =====================================================

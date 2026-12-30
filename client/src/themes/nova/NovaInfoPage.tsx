@@ -113,6 +113,12 @@ function NovaInfoContent({ storeSlug }: { storeSlug: string }) {
     active: true,
   }));
 
+  const selectedCategoryName = normalizedCategory
+    ? storeCategories.find(
+        (name) => slugifyCategory(name) === normalizedCategory,
+      ) ?? categoryParam
+    : "";
+
   const page = location.split("?")[0].split("/").pop();
   const titles: Record<string, string> = {
     ajuda: t("info.help"),
@@ -180,7 +186,18 @@ function NovaInfoContent({ storeSlug }: { storeSlug: string }) {
                 </form>
                 <ProductGrid
                   products={visibleProducts}
-                  title={query ? t("info.resultsFor", { query }) : t("info.allProducts")}
+                  title={
+                    query
+                      ? t("info.resultsFor", { query })
+                      : selectedCategoryName || t("info.allProducts")
+                  }
+                  emptyMessage={
+                    query
+                      ? t("grid.noResults", { query })
+                      : selectedCategoryName
+                        ? t("grid.noResults", { query: selectedCategoryName })
+                        : undefined
+                  }
                   loading={storeQuery.isLoading}
                   error={storeQuery.isError ? t("store.productsError") : null}
                   storeName={store?.name}
@@ -222,6 +239,10 @@ function NovaInfoContent({ storeSlug }: { storeSlug: string }) {
         whatsappNumber={store?.whatsapp ?? ""}
         basePath="/themes/nova"
         storeSlug={storeSlug}
+        paymentMethods={
+          (store as { paymentMethods?: { key: string; name: string }[] } | undefined)
+            ?.paymentMethods ?? []
+        }
       />
     </div>
   );

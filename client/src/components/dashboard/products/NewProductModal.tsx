@@ -42,6 +42,7 @@ type ProductOption = {
 
 type NewProductModalProps = {
   storeId?: string;
+  stockLimit?: { used: number; capacity: number } | null;
   onClose?: () => void;
 };
 
@@ -194,8 +195,16 @@ async function fileToBase64(file: File) {
 
 export default function NewProductModal({
   storeId,
+  stockLimit,
   onClose,
 }: NewProductModalProps) {
+  const atProductLimit = Boolean(
+    stockLimit && stockLimit.capacity > 0 && stockLimit.used >= stockLimit.capacity,
+  );
+
+  const limitMessage = stockLimit
+    ? `Atingiste o limite de ${stockLimit.capacity} produtos da tua loja. Compra mais espaço no Market para continuar a adicionar produtos.`
+    : "";
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
@@ -509,6 +518,11 @@ export default function NewProductModal({
     setError("");
     setMessage("");
 
+    if (atProductLimit) {
+      setError(limitMessage);
+      return;
+    }
+
     if (!name.trim()) {
       setError(
         "Digite o nome do produto.",
@@ -751,11 +765,18 @@ export default function NewProductModal({
         saveError,
       );
 
-      setError(
+      const saveErrorMessage =
         saveError instanceof Error
           ? saveError.message
-          : "Não foi possível criar o produto.",
-      );
+          : "Não foi possível criar o produto.";
+
+      setError(saveErrorMessage);
+
+      if (saveErrorMessage.includes("Atingiste o limite de")) {
+        void utils.stores.usage.current.invalidate({
+          storeId: activeStoreId,
+        });
+      }
     }
   }
 
@@ -824,12 +845,36 @@ export default function NewProductModal({
           </div>
         </div>
 
+        {/* Limite de produtos: só aparece quando a loja atinge a capacidade. */}
+        {atProductLimit && (
+          <div className="px-5 pt-5 sm:px-7">
+            <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm font-medium text-amber-900">{limitMessage}</p>
+
+              <a
+                href="/app/market?categoria=stock"
+                className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white transition hover:bg-slate-800"
+              >
+                Comprar espaço no Market
+              </a>
+            </div>
+          </div>
+        )}
+
         {/* Messages */}
         {(error || message) && (
           <div className="px-5 pt-5 sm:px-7">
             {error && (
               <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
                 {error}
+                {(error.includes("Atingiste o limite de") || atProductLimit) && (
+                  <a
+                    href="/app/market?categoria=stock"
+                    className="mt-3 inline-flex h-9 items-center justify-center rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white transition hover:bg-slate-800"
+                  >
+                    Comprar espaço no Market
+                  </a>
+                )}
               </div>
             )}
 

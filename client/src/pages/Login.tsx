@@ -50,6 +50,13 @@ function getSignInErrorMessage(error: {
     return "Introduz um email válido.";
   }
 
+  if (
+    code.includes("INVALID_ORIGIN") ||
+    message.includes("invalid origin")
+  ) {
+    return "Não é possível entrar por este endereço da loja. Usa https://www.homsteg.com/login ou tenta novamente.";
+  }
+
   return (
     error.message ||
     "E-mail ou palavra-passe incorretos."

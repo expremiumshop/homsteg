@@ -62,6 +62,16 @@ function NovaCheckoutContent() {
   );
   const store = storeQuery.data?.store;
 
+  type PaymentMethodOption = {
+    key: string;
+    name: string;
+    number: string | null;
+  };
+
+  const paymentMethods =
+    ((store as { paymentMethods?: PaymentMethodOption[] } | undefined)
+      ?.paymentMethods ?? []);
+
   // =====================================================
   // DADOS DO CLIENTE
   // =====================================================
@@ -85,8 +95,22 @@ function NovaCheckoutContent() {
   // PAGAMENTO
   // =====================================================
 
-  const [payment, setPayment] = useState("");
+  const [paymentKey, setPaymentKey] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const selectedMethod = paymentMethods.find(
+    (method) => method.key === paymentKey,
+  );
+
+  const paymentLabel = selectedMethod
+    ? selectedMethod.number
+      ? `${selectedMethod.name} — ${t("checkout.payInstructions", {
+          number: selectedMethod.number,
+        })}`
+      : selectedMethod.key === "cod"
+        ? `${selectedMethod.name} — ${t("checkout.cashOnDelivery")}`
+        : selectedMethod.name
+    : "";
 
   // =====================================================
   // TOTAL
@@ -188,7 +212,7 @@ function NovaCheckoutContent() {
       return;
     }
 
-    if (!payment) {
+    if (!paymentKey || !selectedMethod) {
       alert(t("checkout.errPayment"));
       return;
     }
@@ -326,7 +350,7 @@ ${t("wa.deliveryFree")}
 
 ━━━━━━━━━━━━━━━━━━━━
 
-${payment}
+${paymentLabel}
 
 ━━━━━━━━━━━━━━━━━━━━
 
@@ -723,55 +747,69 @@ ${t("wa.thanks")}
               </h2>
 
               <div className="min-w-0 space-y-3">
+                {paymentMethods.length === 0 && (
+                  <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                    {t("checkout.noPaymentMethods")}
+                  </p>
+                )}
 
-                {[
-                  "M-Pesa",
-                  "e-Mola",
-                  t("checkout.bankCard"),
-                  "PayPal",
-                ].map((method) => (
-                  <label
-                    key={method}
-                    className={`
-                      flex
-                      min-w-0
-                      cursor-pointer
-                      items-center
-                      gap-3
-                      rounded-xl
-                      border
-                      p-4
-                      ${
-                        payment === method
-                          ? "border-orange-500 bg-orange-50"
-                          : ""
-                      }
-                    `}
-                  >
-                    <input
-                      type="radio"
-                      name="payment"
-                      value={method}
-                      checked={
-                        payment === method
-                      }
-                      onChange={(e) =>
-                        setPayment(
-                          e.target.value
-                        )
-                      }
-                    />
-
-                    <span
-                      className="
+                {paymentMethods.map((method) => (
+                  <div key={method.key} className="min-w-0">
+                    <label
+                      className={`
+                        flex
                         min-w-0
-                        break-words
-                        [overflow-wrap:anywhere]
-                      "
+                        cursor-pointer
+                        items-center
+                        gap-3
+                        rounded-xl
+                        border
+                        p-4
+                        ${
+                          paymentKey === method.key
+                            ? "border-orange-500 bg-orange-50"
+                            : ""
+                        }
+                      `}
                     >
-                      {method}
-                    </span>
-                  </label>
+                      <input
+                        type="radio"
+                        name="payment"
+                        value={method.key}
+                        checked={paymentKey === method.key}
+                        onChange={(e) => setPaymentKey(e.target.value)}
+                      />
+
+                      <span
+                        className="
+                          min-w-0
+                          break-words
+                          [overflow-wrap:anywhere]
+                        "
+                      >
+                        {method.name}
+                      </span>
+                    </label>
+
+                    {paymentKey === method.key && method.number && (
+                      <div className="mt-2 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-gray-800">
+                        <p className="font-semibold text-orange-800">
+                          {method.number}
+                        </p>
+                        <p className="mt-1">
+                          {t("checkout.payInstructions", {
+                            number: method.number,
+                          })}
+                        </p>
+                      </div>
+                    )}
+
+                    {paymentKey === method.key && method.key === "cod" && (
+                      <div className="mt-2 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-gray-800">
+                        {t("checkout.cashOnDelivery")}
+                      </div>
+                    )}
+                  </div>
                 ))}
               </div>
             </div>

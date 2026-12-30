@@ -27,7 +27,7 @@ export function useStorePlan(
    * NULL/sem dados = 0.
    */
   const creditMzn =
-    usageQuery.data?.store.creditMzn ?? 0;
+    usageQuery.data?.store.creditMzn ?? null;
 
   const productsUsed =
     usageQuery.data?.productsUsed ?? 0;

@@ -21,7 +21,9 @@ export default function PlanBadge({
     <span
       className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold bg-lime-100 text-[#111713] ${className}`}
     >
-      {loading ? "Créditos: …" : formatStoreCredit(creditMzn)}
+      {loading || creditMzn == null
+        ? "Créditos: …"
+        : formatStoreCredit(creditMzn)}
     </span>
   );
 }
