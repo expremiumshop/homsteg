@@ -38,7 +38,7 @@ INSERT INTO "store_credit_transactions"
 SELECT
   s."id",
   100000,
-  NULL,
+  NULL::integer,
   'Créditos iniciais de boas-vindas',
   s."createdAt"
 FROM "stores" s
@@ -50,7 +50,7 @@ UNION ALL
 SELECT
   m."storeId",
   -m."priceCredits",
-  NULL,
+  NULL::integer,
   'Compra no Market: ' || COALESCE(f."name", m."featureKey"),
   m."purchasedAt"
 FROM "store_market_features" m

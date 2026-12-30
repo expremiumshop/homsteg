@@ -9,12 +9,13 @@ const env = process.env;
 const migrationUrl = env.MIGRATION_DATABASE_URL || env.DATABASE_URL;
 const usedFallback = !env.MIGRATION_DATABASE_URL && Boolean(env.DATABASE_URL);
 
-const result = spawnSync("pnpm", ["run", "db:push"], {
+const result = spawnSync("pnpm", ["exec", "drizzle-kit", "migrate"], {
   encoding: "utf8",
   env: { ...env, MIGRATION_DATABASE_URL: migrationUrl },
 });
 
 const report = [
+  "step: drizzle-kit migrate",
   "used DATABASE_URL fallback: " + usedFallback,
   "exit code: " + result.status,
   "--- stdout ---",
